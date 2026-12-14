@@ -35,3 +35,38 @@ export const hojeISO = () => {
   const z = (n) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`
 }
+
+// --- Datas para navegar na agenda do barbeiro (só exibição; o back-end decide o resto) ---
+const z2 = (n) => String(n).padStart(2, '0')
+export const paraISO = (d) => `${d.getFullYear()}-${z2(d.getMonth() + 1)}-${z2(d.getDate())}`
+export const deISO = (iso) => {
+  const [a, m, d] = iso.split('-').map(Number)
+  return new Date(a, m - 1, d)
+}
+export const somarDias = (iso, n) => {
+  const d = deISO(iso)
+  d.setDate(d.getDate() + n)
+  return paraISO(d)
+}
+/** Segunda-feira da semana de `iso` (a semana do salão vai de segunda a domingo). */
+export const segundaDe = (iso) => somarDias(iso, -((deISO(iso).getDay() + 6) % 7))
+export const primeiroDoMes = (iso) => `${iso.slice(0, 7)}-01`
+export const somarMeses = (iso, n) => {
+  const d = deISO(primeiroDoMes(iso))
+  d.setMonth(d.getMonth() + n)
+  return paraISO(d)
+}
+export const DIAS_SEMANA = [
+  'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira',
+  'Sexta-feira', 'Sábado', 'Domingo',
+]
+export const nomeDoDia = (iso) => DIAS_SEMANA[(deISO(iso).getDay() + 6) % 7]
+export const nomeDoMes = (iso) =>
+  deISO(iso).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+
+export const STATUS = {
+  confirmado: 'Confirmado',
+  cancelado: 'Cancelado',
+  concluido: 'Concluído',
+  nao_compareceu: 'Não compareceu',
+}

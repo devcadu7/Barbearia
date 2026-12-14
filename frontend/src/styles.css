@@ -54,3 +54,42 @@ div.campo-erro, .grade.campo-erro { outline: 2px solid var(--erro); outline-offs
   .conteudo { padding-top: 32px; }
   .barra-fixa { position: static; background: none; padding: 16px 0 0; }
 }
+
+/* --- Área do barbeiro --- */
+.topo { display: flex; justify-content: space-between; align-items: center; }
+.link-topo { color: #fff; font-size: .9rem; opacity: .85; }
+.conteudo.largo { max-width: 960px; padding-bottom: 32px; }
+.menu-barbeiro { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.menu-barbeiro a { padding: 8px 12px; border-radius: 10px; color: var(--marca); text-decoration: none; font-weight: 600; }
+.menu-barbeiro a.active { background: var(--marca); color: #fff; }
+.espaco { flex: 1; }
+.espaco-topo { margin-top: 16px; }
+.login { max-width: 360px; margin: 24px auto; }
+.login .botao { margin-top: 8px; }
+.mini { min-height: 40px; padding: 0 14px; border: 1px solid var(--marca); border-radius: 10px;
+  background: #fff; color: var(--marca); font: inherit; font-weight: 600; cursor: pointer; }
+.mini.ativo { background: var(--marca); color: #fff; }
+.mini.perigo { border-color: var(--erro); color: var(--erro); }
+.mini:disabled { opacity: .5; cursor: not-allowed; }
+.barra-agenda { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.barra-agenda > div { display: flex; gap: 6px; }
+.agendamento-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.agendamento.cancelado, .servico-gestao.inativo { opacity: .65; }
+.selo { display: inline-block; font-size: .8rem; font-weight: 700; padding: 2px 10px; border-radius: 999px;
+  background: var(--marca-clara); color: var(--marca); }
+.selo.cancelado, .selo.nao_compareceu { background: var(--erro-fundo); color: var(--erro); }
+.selo.concluido { background: #e3f4e6; color: #1b6b2e; }
+.acoes { display: grid; gap: 8px; margin-top: 10px; }
+.acoes form, .linha { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.acoes input[type=number], input[type=time], input[type=datetime-local] {
+  min-height: 40px; padding: 0 8px; border: 1px solid var(--borda); border-radius: 10px; font: inherit; }
+.acoes input[type=number] { width: 90px; }
+input[type=password] { min-height: 48px; padding: 0 12px; border: 1px solid var(--borda);
+  border-radius: 10px; font: inherit; background: #fff; }
+h3 { font-size: .95rem; margin: 16px 0 6px; }
+.mes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.mes-cab { text-align: center; font-size: .8rem; color: var(--suave); }
+.mes-dia { min-height: 56px; border: 1px solid var(--borda); border-radius: 8px; background: #fff;
+  display: grid; align-content: space-between; padding: 4px 6px; font: inherit; cursor: pointer; text-align: left; }
+.mes-dia.com { background: var(--marca-clara); border-color: var(--marca); }
+.mes-dia small { font-weight: 700; color: var(--marca); text-align: right; }
