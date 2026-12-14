@@ -62,3 +62,50 @@ def horarios_livres(
             livres.append(inicio)
         inicio += passo
     return livres
+
+
+FORA_DO_HORARIO = "fora_do_horario"
+TEMPO_INSUFICIENTE = "tempo_insuficiente"
+OCUPADO = "ocupado"
+FORA_DA_GRADE = "fora_da_grade"
+
+
+def verificar(
+    *,
+    inicio: datetime,
+    fim: datetime,
+    funcionamento: Optional[Tuple[time, time]],
+    bloqueios: Iterable[Intervalo],
+    agendamentos: Iterable[Intervalo],
+    passo_min: int,
+) -> Optional[str]:
+    """Diz se [inicio, fim) cabe na agenda. Devolve None se cabe, ou o motivo.
+
+    funcionamento: (abre, fecha) do dia de `inicio`, ou None se fechado.
+    inicio e fim devem estar no fuso em que funcionamento é expresso.
+    passo_min: passo da grade, contada a partir da abertura (como em horarios_livres).
+
+    Motivos, nesta ordem de precedência:
+    - "fora_do_horario": dia fechado, fora de abre/fecha ou sobre bloqueio (E3).
+    - "fora_da_grade": dentro do expediente, mas início fora da grade de passo_min.
+    - "ocupado": começa dentro de outro agendamento (E2).
+    - "tempo_insuficiente": começa livre, mas invade o próximo agendamento (E4).
+    """
+    if funcionamento is None:
+        return FORA_DO_HORARIO
+    abre, fecha = funcionamento
+    abertura = datetime.combine(inicio.date(), abre, tzinfo=inicio.tzinfo)
+    fechamento = datetime.combine(inicio.date(), fecha, tzinfo=inicio.tzinfo)
+    if inicio < abertura or fim > fechamento:
+        return FORA_DO_HORARIO
+    if any(_sobrepoe(inicio, fim, b) for b in bloqueios):
+        return FORA_DO_HORARIO
+    if (inicio - abertura).total_seconds() % (passo_min * 60) != 0:
+        return FORA_DA_GRADE
+
+    conflitos = [a for a in agendamentos if _sobrepoe(inicio, fim, a)]
+    if not conflitos:
+        return None
+    if any(a[0] <= inicio for a in conflitos):
+        return OCUPADO
+    return TEMPO_INSUFICIENTE

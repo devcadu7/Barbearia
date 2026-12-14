@@ -54,9 +54,9 @@ class HorariosLivresTest(TestCase):
             self.assertIn(livre, livres)
 
     def test_ca07_servico_que_ultrapassa_o_fechamento_nao_aparece(self):
-        # Fecha às 18h. Último início possível para 40 min é 17h20 (termina às 18h).
-        # NOTA: o CA07 cita 17h40 + 40 min, que termina exatamente às 18h e,
-        # pela regra [inicio, fim), caberia. Ver pendência no relatório da tarefa.
+        # Fecha às 18h. 17h40 + 40 min termina às 18h20, depois do fechamento (CA07).
+        # Limite exato: 17h20 + 40 min termina às 18h e caberia, mas 17h20 não está
+        # na grade de 15 min; o último início da grade é 17h15 (termina às 17h55).
         livres = horas(self.consultar(duracao=40))
         for fora in [(17, 30), (17, 45)]:
             self.assertNotIn(fora, livres)

@@ -141,3 +141,7 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+
+# Passo da grade de horários, em minutos. TODO(duvida-9): 15 min por suposição
+# validada pelo estagiário, até o dono da barbearia confirmar.
+PASSO_GRADE_MIN = 15
