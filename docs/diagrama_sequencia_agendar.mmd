@@ -1,0 +1,51 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente
+    participant R as App React<br/>(página Agendar)
+    participant V as API Django<br/>(View + Serializer)
+    participant S as services.py<br/>criar_agendamento
+    participant D as disponibilidade.py
+    participant DB as SQLite
+
+    C->>R: Escolhe serviço(s), horário e informa nome e telefone
+    R->>V: POST /api/agendamentos/ (JSON)
+    V->>V: serializer.is_valid() (RN1)
+    alt Dados inválidos (E1)
+        V-->>R: 400 + erros por campo
+        R-->>C: Destaca campos a corrigir
+    else Dados válidos
+        V->>S: criar_agendamento(barbeiro, servicos, inicio, cliente)
+        S->>DB: transaction.atomic() + trava
+        Note over S,DB: transaction_mode IMMEDIATE: trava de escrita<br/>Outra reserva espera aqui até o COMMIT ou ROLLBACK
+        S->>DB: Durações padrão dos serviços (RN3)
+        S->>S: duracao = soma, fim = inicio + duracao (RN2)
+        S->>DB: Funcionamento, bloqueios e agendamentos ativos do dia
+        DB-->>S: Dados da agenda
+        S->>D: verificar(inicio, fim, agenda)
+        alt Fora do funcionamento ou em bloqueio (E3)
+            D-->>S: indisponível: fora do horário
+            S->>DB: ROLLBACK
+            S-->>V: HorarioIndisponivel(motivo)
+            V-->>R: 409 + motivo
+            R-->>C: Mostra motivo e horários livres
+        else Não cabe antes do próximo atendimento (E4)
+            D-->>S: indisponível: tempo insuficiente
+            S->>DB: ROLLBACK
+            S-->>V: HorarioIndisponivel(motivo)
+            V-->>R: 409 + motivo
+            R-->>C: Sugere horários onde a duração cabe
+        else Sobreposição com reserva gravada antes (E2)
+            D-->>S: indisponível: já ocupado
+            S->>DB: ROLLBACK
+            S-->>V: HorarioIndisponivel(motivo)
+            V-->>R: 409 + motivo
+            R-->>C: Avisa que foi ocupado e recarrega
+        else Disponível
+            D-->>S: ok
+            S->>DB: INSERT Agendamento (inicio, duracao_min, fim, status)
+            S->>DB: COMMIT (libera a trava)
+            S-->>V: agendamento
+            V-->>R: 201 + agendamento (JSON)
+            R-->>C: Tela de confirmação com data, hora e serviços
+        end
+    end
