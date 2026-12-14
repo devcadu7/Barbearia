@@ -27,7 +27,7 @@ class ServicoInvalido(Exception):
 
 class HorarioIndisponivel(Exception):
     """O horário pedido não cabe na agenda. `motivo` é um de
-    "fora_do_horario" (E3), "fora_da_grade", "tempo_insuficiente" (E4) ou "ocupado" (E2)."""
+    "no_passado", "fora_do_horario" (E3), "fora_da_grade", "tempo_insuficiente" (E4) ou "ocupado" (E2)."""
 
     def __init__(self, motivo):
         self.motivo = motivo
@@ -90,6 +90,7 @@ def criar_agendamento(barbeiro, servicos, inicio, dados_cliente):
             bloqueios=bloqueios,
             agendamentos=ativos,
             passo_min=settings.PASSO_GRADE_MIN,
+            agora=timezone.now(),
         )
         if motivo:
             raise HorarioIndisponivel(motivo)

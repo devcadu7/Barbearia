@@ -28,6 +28,7 @@ def horarios_livres(
     agendamentos: Iterable[Intervalo],
     duracao_min: int,
     passo_min: int,
+    agora: datetime,
     tz: Optional[tzinfo] = None,
 ) -> list:
     """Devolve os horários de início livres do dia, em ordem crescente.
@@ -39,6 +40,8 @@ def horarios_livres(
     duracao_min: duração do atendimento em minutos (RN2).
     passo_min: passo da grade (TODO(duvida-9): 15 min por suposição validada
         pelo estagiário; o chamador decide o valor).
+    agora: obrigatório; horários com início <= agora são omitidos (CA24).
+        Mesmo tipo (naive ou aware) dos horários gerados.
     """
     if duracao_min <= 0:
         raise ValueError("duracao_min deve ser positiva")
@@ -58,12 +61,13 @@ def horarios_livres(
     inicio = abertura
     while inicio + duracao <= fechamento:
         fim = inicio + duracao
-        if not any(_sobrepoe(inicio, fim, o) for o in ocupados):
+        if inicio > agora and not any(_sobrepoe(inicio, fim, o) for o in ocupados):
             livres.append(inicio)
         inicio += passo
     return livres
 
 
+NO_PASSADO = "no_passado"
 FORA_DO_HORARIO = "fora_do_horario"
 TEMPO_INSUFICIENTE = "tempo_insuficiente"
 OCUPADO = "ocupado"
@@ -78,6 +82,7 @@ def verificar(
     bloqueios: Iterable[Intervalo],
     agendamentos: Iterable[Intervalo],
     passo_min: int,
+    agora: datetime,
 ) -> Optional[str]:
     """Diz se [inicio, fim) cabe na agenda. Devolve None se cabe, ou o motivo.
 
@@ -85,12 +90,17 @@ def verificar(
     inicio e fim devem estar no fuso em que funcionamento é expresso.
     passo_min: passo da grade, contada a partir da abertura (como em horarios_livres).
 
+    agora: obrigatório; recusa inicio <= agora (mesmo tipo de `inicio`, CA24).
+
     Motivos, nesta ordem de precedência:
+    - "no_passado": inicio <= agora.
     - "fora_do_horario": dia fechado, fora de abre/fecha ou sobre bloqueio (E3).
     - "fora_da_grade": dentro do expediente, mas início fora da grade de passo_min.
     - "ocupado": começa dentro de outro agendamento (E2).
     - "tempo_insuficiente": começa livre, mas invade o próximo agendamento (E4).
     """
+    if inicio <= agora:
+        return NO_PASSADO
     if funcionamento is None:
         return FORA_DO_HORARIO
     abre, fecha = funcionamento

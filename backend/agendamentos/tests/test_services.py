@@ -4,6 +4,7 @@ Horários em America/Sao_Paulo (TIME_ZONE do projeto). 2026-12-14 é segunda-fei
 """
 
 import threading
+from unittest import mock
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 from zoneinfo import ZoneInfo
@@ -25,7 +26,16 @@ def h(hora, minuto=0, dia=14):
     return datetime(2026, 12, dia, hora, minuto, tzinfo=TZ)
 
 
+AGORA = datetime(2026, 12, 13, 12, 0, tzinfo=TZ)  # domingo, véspera da segunda usada nos testes
+
+
+def fixar_agora(testcase, agora=AGORA):
+    """Congela timezone.now() para os testes não dependerem da data real."""
+    testcase.enterContext(mock.patch("django.utils.timezone.now", return_value=agora))
+
+
 def montar_cenario(testcase):
+    fixar_agora(testcase)
     user = get_user_model().objects.create_user("barbeiro", password="x")
     testcase.barbeiro = Barbeiro.objects.create(usuario=user, nome="Zé")
     # Segunda-feira, 9h às 18h.
@@ -52,6 +62,24 @@ def montar_cenario(testcase):
 class CriarAgendamentoTests(TestCase):
     def setUp(self):
         montar_cenario(self)
+
+    def test_ca24_no_passado_recusa_inicio_antes_de_agora(self):
+        fixar_agora(self, h(14, 0))
+        with self.assertRaises(HorarioIndisponivel) as ctx:
+            criar_agendamento(self.barbeiro, [self.corte], h(13, 45), CLIENTE)
+        self.assertEqual(ctx.exception.motivo, "no_passado")
+        self.assertEqual(Agendamento.objects.count(), 0)
+
+    def test_no_passado_recusa_inicio_igual_a_agora(self):
+        fixar_agora(self, h(14, 0))
+        with self.assertRaises(HorarioIndisponivel) as ctx:
+            criar_agendamento(self.barbeiro, [self.corte], h(14, 0), CLIENTE)
+        self.assertEqual(ctx.exception.motivo, "no_passado")
+
+    def test_no_passado_aceita_inicio_depois_de_agora(self):
+        fixar_agora(self, h(14, 0))
+        ag = criar_agendamento(self.barbeiro, [self.corte], h(14, 15), CLIENTE)
+        self.assertEqual(ag.inicio, h(14, 15))
 
     def test_ca04_horario_livre_grava_agendamento_completo(self):
         ag = criar_agendamento(self.barbeiro, [self.corte], h(14), CLIENTE)

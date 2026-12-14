@@ -82,4 +82,10 @@ Cada decisão abaixo é uma **suposição validada pelo estagiário** (registrad
 | 9 | Passo da grade de horários | 15 min, como parâmetro configurável. Com 30 min, um serviço de 20 min deixaria 10 min ociosos |
 | 10 | Remover serviço com agendamentos futuros | Desativar (`ativo=False`). Os agendamentos futuros continuam valendo e o serviço some só das novas reservas |
 
-Nenhuma dúvida numerada continua sem decisão. Os `TODO(duvida-N)` do código devem citar estas decisões e continuar sinalizando que são suposições, até o dono da barbearia confirmar.
+### Em aberto (sem decisão)
+
+| Dúvida | Tema | Situação |
+| --- | --- | --- |
+| 11 | Formato do telefone do cliente (UC04) | **Sem decisão.** Não se sabe se aceita só números, DDD obrigatório, DDI, máscara ou número fixo. Hoje a API exige apenas telefone não vazio, com até 20 caracteres, e não normaliza nem valida o formato. Afeta CA05. Código marcado com `TODO(duvida-11)` em `backend/agendamentos/serializers.py` |
+
+As dúvidas 1 a 10 têm decisão. Os `TODO(duvida-N)` do código devem citar estas decisões e continuar sinalizando que são suposições, até o dono da barbearia confirmar.

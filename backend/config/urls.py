@@ -17,6 +17,13 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 
+from agenda.views import DisponibilidadeView
+from agendamentos.views import AgendamentoCriarView
+from catalogo.views import ServicoListView
+
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/servicos/', ServicoListView.as_view()),
+    path('api/disponibilidade/', DisponibilidadeView.as_view()),
+    path('api/agendamentos/', AgendamentoCriarView.as_view()),
 ]
