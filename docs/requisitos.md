@@ -89,3 +89,21 @@ Cada decisão abaixo é uma **suposição validada pelo estagiário** (registrad
 | 11 | Formato do telefone do cliente (UC04) | **Sem decisão.** Não se sabe se aceita só números, DDD obrigatório, DDI, máscara ou número fixo. Hoje a API exige apenas telefone não vazio, com até 20 caracteres, e não normaliza nem valida o formato. Afeta CA05. Código marcado com `TODO(duvida-11)` em `backend/agendamentos/serializers.py` |
 
 As dúvidas 1 a 10 têm decisão. Os `TODO(duvida-N)` do código devem citar estas decisões e continuar sinalizando que são suposições, até o dono da barbearia confirmar.
+
+### Decisões do back-end do barbeiro (2026-12-13)
+
+Decisões de implementação tomadas na API do barbeiro (UC07 a UC12). Como as anteriores, são suposições validadas pelo estagiário, sujeitas à confirmação do dono da barbearia, e o código mantém o `TODO(duvida-N)` correspondente.
+
+| Tema | Decisão | Dúvida |
+| --- | --- | --- |
+| Marcar `concluido` (UC11) | Só depois do horário de início, como `nao_compareceu` (CA23). Antes disso, 409 `concluido_antes_do_inicio` | 8 |
+| Ajuste de duração (UC12) | Revalidado com `verificar()` (RN6, RN7), sem a checagem de passado nem a de grade, porque o início já foi validado ao agendar. Passar do fechamento ou invadir bloqueio: 409 `fora_do_horario`. Invadir outro agendamento: 409 `conflito_com_agendamento` com a lista (CA19). Só estender é revalidado; reduzir sempre é aceito | 3 |
+| Alterar ou apagar funcionamento (UC09) | Se deixar agendamento confirmado e futuro fora do novo expediente, recusa com 409 `agendamentos_fora_do_expediente` e lista os conflitos. Nada é cancelado (mesma lógica do CA17). Agendamentos passados ou não confirmados não contam. Mover a linha para outro dia fecha o dia antigo. Abrir um dia novo nunca conflita | 6 |
+| Só `confirmado` muda (UC11, UC12) | Agendamento cancelado, concluído ou `nao_compareceu` não muda de status nem de duração (409 `agendamento_nao_confirmado`) | 8 |
+| Login do barbeiro (RNF04) | Sessão do Django com CSRF, em `/api/auth/` (`csrf/`, `login/`, `logout/`, `me/`). Login inválido responde 400 com a mesma mensagem para usuário inexistente, senha errada, usuário inativo e usuário sem perfil de Barbeiro, para não revelar se a conta existe. Só quem tem perfil de Barbeiro entra. Sem sessão, as rotas do barbeiro respondem 401 | CA20 |
+| Serviços inativos para o barbeiro | `GET /api/servicos/` lista só ativos. O barbeiro vê os inativos com `?incluir_inativos=true`, para poder reativá-los | 10 |
+
+Limite de tentativas de login: 5 por minuto por IP (`ScopedRateThrottle`, escopo `login`), com 429 e `Retry-After`. Tentativa sem CSRF válido é recusada antes e não gasta a cota. O valor (5/min) foi pedido pelo estagiário e fica em `settings.py`.
+
+Pendente: o contador usa o cache local (`LocMemCache`), que não é compartilhado entre processos; em produção com vários workers, e atrás de proxy, é preciso um cache compartilhado e configurar `NUM_PROXIES` para o IP ser o do cliente.
+

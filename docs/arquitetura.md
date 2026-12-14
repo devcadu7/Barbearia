@@ -91,6 +91,7 @@ Os nomes exatos das chaves são definidos na implementação.
 | `POST /api/agendamentos/{codigo}/cancelar/` | Cliente (código) | UC06 |
 | `GET /api/agenda/?inicio=&fim=` | Barbeiro (login) | UC07 |
 | `/api/servicos/`, `/api/funcionamento/`, `/api/bloqueios/` (CRUD) | Barbeiro (login) | UC08 a UC10 |
+| `GET /api/auth/csrf/`, `POST /api/auth/login/`, `POST /api/auth/logout/`, `GET /api/auth/me/` | Barbeiro | RNF04 |
 | `PATCH /api/agendamentos/{id}/` (duração, status, inclusive cancelar e `nao_compareceu`) | Barbeiro (login) | UC11, UC12 |
 
 A consulta por telefone (`GET /api/agendamentos/?telefone=`) foi removida: o cliente identifica o agendamento só pelo `codigo` recebido (dúvida 7, suposição validada pelo estagiário; `TODO(duvida-7)`). Login completo do cliente fica para depois do MVP.

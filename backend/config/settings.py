@@ -141,7 +141,19 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
 ]
+# Sessão e CSRF entre o Vite (5173) e o Django (8000): cookies na requisição e a
+# origem do React aceita na checagem de Origin do CSRF.
+CORS_ALLOW_CREDENTIALS = True
+CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 
 # Passo da grade de horários, em minutos. TODO(duvida-9): 15 min por suposição
 # validada pelo estagiário, até o dono da barbearia confirmar.
 PASSO_GRADE_MIN = 15
+
+# API: só sessão do Django (com CSRF). Sem Basic, que dispensaria o CSRF. As rotas do
+# cliente não exigem login; as do barbeiro declaram a permissão na própria view.
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": ["agenda.acesso.SessaoAutenticacao"],
+    # Tentativas de login por IP (ScopedRateThrottle, escopo "login").
+    "DEFAULT_THROTTLE_RATES": {"login": "5/min"},
+}

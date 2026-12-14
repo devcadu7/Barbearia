@@ -31,3 +31,15 @@ class AgendamentoSerializer(serializers.ModelSerializer):
         model = Agendamento
         fields = ["codigo", "cliente", "servicos", "inicio", "fim", "duracao_min", "status"]
         read_only_fields = fields
+
+
+class AjustarAgendamentoSerializer(serializers.Serializer):
+    """Entrada do PATCH do barbeiro (UC11, UC12): só duração e status. Quem grava é services."""
+
+    duracao_min = serializers.IntegerField(min_value=1, max_value=32767, required=False)
+    status = serializers.ChoiceField(choices=Agendamento.Status.choices, required=False)
+
+    def validate(self, dados):
+        if not dados:
+            raise serializers.ValidationError("Informe duracao_min e/ou status.")
+        return dados

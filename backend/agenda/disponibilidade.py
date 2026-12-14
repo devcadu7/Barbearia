@@ -83,6 +83,7 @@ def verificar(
     agendamentos: Iterable[Intervalo],
     passo_min: int,
     agora: datetime,
+    ignorar_passado: bool = False,
 ) -> Optional[str]:
     """Diz se [inicio, fim) cabe na agenda. Devolve None se cabe, ou o motivo.
 
@@ -91,6 +92,8 @@ def verificar(
     passo_min: passo da grade, contada a partir da abertura (como em horarios_livres).
 
     agora: obrigatório; recusa inicio <= agora (mesmo tipo de `inicio`, CA24).
+    ignorar_passado: pula só a checagem de "no_passado". Serve para revalidar um
+        agendamento que já existe (ajuste de duração), cujo início pode ter passado.
 
     Motivos, nesta ordem de precedência:
     - "no_passado": inicio <= agora.
@@ -99,7 +102,7 @@ def verificar(
     - "ocupado": começa dentro de outro agendamento (E2).
     - "tempo_insuficiente": começa livre, mas invade o próximo agendamento (E4).
     """
-    if inicio <= agora:
+    if not ignorar_passado and inicio <= agora:
         return NO_PASSADO
     if funcionamento is None:
         return FORA_DO_HORARIO

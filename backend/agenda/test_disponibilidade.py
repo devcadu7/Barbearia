@@ -157,5 +157,20 @@ class PassadoTest(TestCase):
     def test_verificar_aceita_inicio_depois_de_agora(self):
         self.assertIsNone(self.checar(h(14, 15), h(14, 0)))
 
+    def test_verificar_ignorar_passado_valida_agendamento_ja_iniciado(self):
+        # Ajuste de duração de um atendimento em andamento: o início já passou.
+        resultado = verificar(
+            inicio=h(14, 0), fim=h(14, 30), funcionamento=self.FUNC, bloqueios=[],
+            agendamentos=[], passo_min=PASSO, agora=h(14, 10), ignorar_passado=True,
+        )
+        self.assertIsNone(resultado)
+
+    def test_verificar_ignorar_passado_ainda_recusa_fora_do_horario(self):
+        resultado = verificar(
+            inicio=h(17, 45), fim=h(18, 15), funcionamento=self.FUNC, bloqueios=[],
+            agendamentos=[], passo_min=PASSO, agora=h(17, 50), ignorar_passado=True,
+        )
+        self.assertEqual(resultado, "fora_do_horario")
+
     def test_verificar_no_passado_vem_antes_de_fora_do_horario(self):
         self.assertEqual(self.checar(h(8, 0), h(10, 0)), "no_passado")
