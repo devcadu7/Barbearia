@@ -1,10 +1,20 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.db import models
 
 
 class Cliente(models.Model):
-    # TODO(duvida-7): sem conta no MVP; o telefone não identifica o cliente nas consultas.
+    """Perfil do cliente, ligado a um usuário que entra pelo mesmo login do barbeiro.
+
+    TODO(duvida-7): login único para barbeiro e cliente é mudança de requisito pedida
+    pelo estagiário (2026-12-13), sujeita à confirmação do dono da barbearia.
+    Nome e telefone vêm daqui: o agendamento usa o cliente da sessão.
+    """
+
+    usuario = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="cliente"
+    )
     nome = models.CharField(max_length=100)
     telefone = models.CharField(max_length=20)
 
@@ -38,8 +48,6 @@ class Agendamento(models.Model):
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.CONFIRMADO
     )
-    # Token aleatório e único, gerado em services.py (dúvida 7).
-    codigo = models.CharField(max_length=64, unique=True)
 
     class Meta:
         ordering = ["inicio"]

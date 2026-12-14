@@ -2,11 +2,12 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../App'
-import { AuthProvider } from './AuthContext'
+import { AuthProvider } from '../auth/AuthContext'
 
 // Simula o back-end no nível do fetch: exercita http.js (sessão, CSRF, 401) de verdade.
 // 2026-12-14 é segunda-feira.
-const BARBEIRO = { username: 'barbeiro', nome: 'Zé' }
+const BARBEIRO = { username: 'barbeiro', nome: 'Zé', papel: 'barbeiro' }
+const CLIENTE = { username: 'cliente123', nome: 'Cliente Demo', papel: 'cliente' }
 let rotas
 let chamadas
 
@@ -74,7 +75,7 @@ const chamou = (chave) => chamadas.filter((c) => c.chave === chave)
 test('CA20: sem sessão, a área do barbeiro redireciona ao login e não pede a agenda', async () => {
   rotas['GET /api/auth/me/'] = () => resposta(401, { detail: 'Credenciais não fornecidas.' })
   abrir('/barbeiro')
-  expect(await screen.findByRole('heading', { name: 'Área do barbeiro' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
   expect(chamou('GET /api/agenda/')).toHaveLength(0)
 })
@@ -109,7 +110,7 @@ test('login envia o token CSRF e as credenciais da sessão, depois mostra a agen
 test('login inválido mostra a mensagem do back-end e continua no login', async () => {
   rotas['GET /api/auth/me/'] = () => resposta(401, {})
   rotas['POST /api/auth/login/'] = () => resposta(400, { detail: 'Usuário ou senha inválidos.' })
-  abrir('/barbeiro/login')
+  abrir('/login')
   await screen.findByRole('button', { name: 'Entrar' })
   fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
   expect(await screen.findByText('Usuário ou senha inválidos.')).toBeTruthy()
@@ -302,4 +303,66 @@ test('funcionamento: abrir um dia fechado envia POST com o dia da semana', async
   fireEvent.click(within(screen.getByRole('form', { name: 'Sábado' })).getByRole('button', { name: 'Abrir dia' }))
   await waitFor(() => expect(chamou('POST /api/funcionamento/')).toHaveLength(1))
   expect(chamou('POST /api/funcionamento/')[0].corpo).toEqual({ abre: '09:00', fecha: '18:00', dia_semana: 5 })
+})
+
+// --- Login único: o papel vem de /api/auth/me/ e decide a área ---
+
+const entrarComo = async (usuario, senha) => {
+  fireEvent.change(await screen.findByLabelText('Usuário'), { target: { value: usuario } })
+  fireEvent.change(screen.getByLabelText('Senha'), { target: { value: senha } })
+  fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+}
+
+test('login único: barbeiro cai em /barbeiro', async () => {
+  let logado = null
+  rotas['GET /api/auth/me/'] = () => (logado ? resposta(200, logado) : resposta(401, {}))
+  rotas['POST /api/auth/login/'] = () => { logado = BARBEIRO; return resposta(200, BARBEIRO) }
+  abrir('/login')
+  await entrarComo('barbeiro', 'barbeiro123')
+  expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeTruthy()
+})
+
+test('login único: cliente cai na área do cliente, pela mesma tela', async () => {
+  let logado = null
+  rotas['GET /api/auth/me/'] = () => (logado ? resposta(200, logado) : resposta(401, {}))
+  rotas['POST /api/auth/login/'] = () => { logado = CLIENTE; return resposta(200, CLIENTE) }
+  rotas['GET /api/meus-agendamentos/'] = () => resposta(200, [])
+  abrir('/login')
+  await entrarComo('cliente123', '123')
+  expect(await screen.findByRole('heading', { name: 'Meus agendamentos' })).toBeTruthy()
+  expect(chamou('GET /api/agenda/')).toHaveLength(0)
+})
+
+test('CA25: cliente logado que abre /barbeiro vai para a área do cliente, sem pedir a agenda', async () => {
+  rotas['GET /api/auth/me/'] = () => resposta(200, CLIENTE)
+  rotas['GET /api/meus-agendamentos/'] = () => resposta(200, [])
+  abrir('/barbeiro')
+  expect(await screen.findByRole('heading', { name: 'Meus agendamentos' })).toBeTruthy()
+  expect(chamou('GET /api/agenda/')).toHaveLength(0)
+})
+
+test('CA25: barbeiro logado que abre /cliente vai para a agenda, sem pedir agendamentos do cliente', async () => {
+  abrir('/cliente')
+  expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeTruthy()
+  expect(chamou('GET /api/meus-agendamentos/')).toHaveLength(0)
+})
+
+test('CA26: sem login, /agendar vai para o login e volta ao agendar depois de entrar', async () => {
+  let logado = null
+  rotas['GET /api/auth/me/'] = () => (logado ? resposta(200, logado) : resposta(401, {}))
+  rotas['POST /api/auth/login/'] = () => { logado = CLIENTE; return resposta(200, CLIENTE) }
+  rotas['GET /api/servicos/'] = () => resposta(200, [
+    { id: 1, nome: 'Corte', descricao: '', preco: '40.00', duracao_padrao_min: 30 },
+  ])
+  rotas['GET /api/disponibilidade/'] = () => resposta(200, { duracao_min: 30, horarios: [] })
+  abrir('/agendar?servicos=1')
+  await entrarComo('cliente123', '123')
+  expect(await screen.findByRole('heading', { name: 'Agendar' })).toBeTruthy()
+  expect(chamou('GET /api/disponibilidade/')[0].url.searchParams.get('servicos')).toBe('1')
+})
+
+test('/barbeiro/login antigo leva ao login único', async () => {
+  rotas['GET /api/auth/me/'] = () => resposta(401, {})
+  abrir('/barbeiro/login')
+  expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeTruthy()
 })

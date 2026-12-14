@@ -1,0 +1,68 @@
+/* M1 Barbearia: tokens de design (cole em frontend/src/styles/tokens.css)
+   Fontes (Google Fonts, licença OFL). Coloque no <head> do index.html:
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+   Contrastes WCAG 2.x calculados (fórmula de luminância relativa) estão no manual. */
+
+:root {
+  /* Cor: base do logo (preto e branco puros) */
+  --m1-preto: #000000;        /* cabeçalho, botão primário, títulos */
+  --m1-branco: #FFFFFF;       /* superfícies (cards, inputs) */
+  --m1-cimento: #F0F0EE;      /* fundo da página (suposição: não vem do logo) */
+  --m1-grafite: #262626;      /* texto corrido. 15,13:1 no branco, 13,26:1 no cimento */
+  --m1-chumbo: #5C5C5C;       /* texto secundário. 6,69:1 no branco, 5,86:1 no cimento */
+  --m1-aco: #767676;          /* borda de input/controle. 4,54:1 no branco (mín. 3:1) */
+  --m1-linha: #D4D4D0;        /* divisórias decorativas apenas. 1,49:1, não usar como borda de controle */
+
+  /* Acento (suposição): latão, como ferragens de cadeira de barbeiro */
+  --m1-latao: #B8955A;        /* só sobre preto: 7,48:1 */
+  --m1-latao-escuro: #7A5A24; /* texto/ícone de acento sobre claro: 6,33:1 no branco */
+
+  /* Estados */
+  --m1-erro: #A1271E;         /* 7,44:1 no branco */
+  --m1-erro-fundo: #F7E4E1;   /* erro sobre este fundo: 6,07:1 */
+  --m1-ok: #2F6B3E;           /* 6,38:1 no branco */
+  --m1-ok-fundo: #E3F0E5;     /* ok sobre este fundo: 5,42:1 */
+  --m1-neutro-fundo: #E6E6E3; /* chumbo sobre este fundo: 5,35:1 */
+
+  /* Papéis semânticos (use estes nos componentes) */
+  --cor-fundo: var(--m1-cimento);
+  --cor-superficie: var(--m1-branco);
+  --cor-texto: var(--m1-grafite);
+  --cor-texto-forte: var(--m1-preto);
+  --cor-texto-suave: var(--m1-chumbo);
+  --cor-borda-controle: var(--m1-aco);
+  --cor-divisoria: var(--m1-linha);
+  --cor-primaria: var(--m1-preto);
+  --cor-sobre-primaria: var(--m1-branco);
+  --cor-acento: var(--m1-latao);
+  --cor-acento-texto: var(--m1-latao-escuro);
+  --cor-foco: var(--m1-latao-escuro);
+
+  /* Tipografia */
+  --fonte-display: "DM Serif Display", "Georgia", "Times New Roman", serif;
+  --fonte-texto: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --texto-xs: 0.75rem;   /* 12px */
+  --texto-sm: 0.875rem;  /* 14px */
+  --texto-md: 1rem;      /* 16px corpo */
+  --texto-lg: 1.3125rem; /* 21px */
+  --texto-xl: 1.75rem;   /* 28px título de página */
+  --texto-2xl: 2.5rem;   /* 40px título do catálogo */
+  --entrelinha-texto: 1.5;
+  --entrelinha-titulo: 1.1;
+  --tracking-marca: 0.32em; /* só no "BARBEARIA" da assinatura, como no logo */
+
+  /* Espaço (grade de 4px) */
+  --esp-1: 4px; --esp-2: 8px; --esp-3: 12px; --esp-4: 16px;
+  --esp-5: 24px; --esp-6: 32px; --esp-7: 48px;
+
+  /* Forma: o chanfro de 30° vem dos cantos do hexágono */
+  --chanfro: 10px;   /* botões */
+  --chanfro-sm: 6px; /* selos de status */
+  --raio-card: 2px;
+  --borda: 1px;
+  --borda-forte: 2px;
+  --largura-conteudo: 720px;
+  --altura-controle: 44px; /* alvo de toque */
+}

@@ -12,15 +12,15 @@ class ServicoResumoSerializer(serializers.ModelSerializer):
 
 
 class CriarAgendamentoSerializer(serializers.Serializer):
-    """Só valida a entrada (E1). Quem grava é services.criar_agendamento."""
+    """Só valida a entrada (E1). Quem grava é services.criar_agendamento.
+
+    Nome e telefone não vêm do corpo: o agendamento usa o cliente da sessão.
+    """
 
     servicos = serializers.PrimaryKeyRelatedField(
         queryset=Servico.objects.filter(ativo=True), many=True, allow_empty=False
     )
     inicio = serializers.DateTimeField()
-    nome = serializers.CharField(max_length=100)
-    # TODO(duvida-11): formato do telefone em aberto; por ora só obrigatório (até 20 caracteres).
-    telefone = serializers.CharField(max_length=20)
 
 
 class AgendamentoSerializer(serializers.ModelSerializer):
@@ -29,7 +29,7 @@ class AgendamentoSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Agendamento
-        fields = ["codigo", "cliente", "servicos", "inicio", "fim", "duracao_min", "status"]
+        fields = ["id", "cliente", "servicos", "inicio", "fim", "duracao_min", "status"]
         read_only_fields = fields
 
 

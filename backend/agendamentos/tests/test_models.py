@@ -17,7 +17,11 @@ class AgendamentoModelTests(TestCase):
     def setUpTestData(cls):
         user = get_user_model().objects.create_user("barbeiro", password="x")
         cls.barbeiro = Barbeiro.objects.create(usuario=user, nome="Zé")
-        cls.cliente = Cliente.objects.create(nome="João", telefone="11999999999")
+        cls.cliente = Cliente.objects.create(
+            usuario=get_user_model().objects.create_user("joao", password="x"),
+            nome="João",
+            telefone="11999999999",
+        )
         cls.servico = Servico.objects.create(
             nome="Corte", preco=Decimal("40.00"), duracao_padrao_min=30
         )
@@ -28,7 +32,6 @@ class AgendamentoModelTests(TestCase):
             barbeiro=self.barbeiro,
             inicio=datetime(2026, 12, 20, 14, 0, tzinfo=dt_timezone.utc),
             duracao_min=50,
-            codigo="abc123",
         )
         dados.update(kw)
         return Agendamento.objects.create(**dados)

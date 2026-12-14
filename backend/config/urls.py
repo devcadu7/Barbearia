@@ -20,7 +20,12 @@ from rest_framework.routers import SimpleRouter
 
 from agenda.autenticacao import CsrfView, LoginView, LogoutView, MeView
 from agenda.views import AgendaView, BloqueioViewSet, DisponibilidadeView, FuncionamentoViewSet
-from agendamentos.views import AgendamentoBarbeiroView, AgendamentoCriarView
+from agendamentos.views import (
+    AgendamentoBarbeiroView,
+    AgendamentoCriarView,
+    CancelarMeuAgendamentoView,
+    MeusAgendamentosView,
+)
 from catalogo.views import ServicoViewSet
 
 router = SimpleRouter()
@@ -39,4 +44,6 @@ urlpatterns = [
     path('api/agenda/', AgendaView.as_view()),
     path('api/agendamentos/', AgendamentoCriarView.as_view()),
     path('api/agendamentos/<int:pk>/', AgendamentoBarbeiroView.as_view()),
+    path('api/meus-agendamentos/', MeusAgendamentosView.as_view()),
+    path('api/meus-agendamentos/<int:pk>/cancelar/', CancelarMeuAgendamentoView.as_view()),
 ]

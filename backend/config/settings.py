@@ -150,6 +150,11 @@ CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 # validada pelo estagiário, até o dono da barbearia confirmar.
 PASSO_GRADE_MIN = 15
 
+# Prazo mínimo, em minutos antes do início, para o cliente cancelar com o código.
+# Depois disso, só o barbeiro cancela. TODO(duvida-4): 120 min por suposição
+# validada pelo estagiário, até o dono da barbearia confirmar.
+PRAZO_CANCELAMENTO_MIN = 120
+
 # API: só sessão do Django (com CSRF). Sem Basic, que dispensaria o CSRF. As rotas do
 # cliente não exigem login; as do barbeiro declaram a permissão na própria view.
 REST_FRAMEWORK = {

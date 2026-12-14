@@ -30,7 +30,7 @@ O React cuida só das telas e não decide nada sobre disponibilidade: ele pede a
 
 - **Front-end**: projeto React separado (ex.: criado com Vite), com HTML, CSS e JS. Chama a API com `fetch`.
 - **Durante o desenvolvimento** os dois rodam em portas diferentes, então o Django precisa liberar CORS para o endereço do React (pacote `django-cors-headers`, suposição de ferramenta).
-- **Login do barbeiro**: sessão do Django com proteção CSRF, ou token. Sessão é mais simples se React e API ficarem no mesmo domínio em produção.
+- **Login único (barbeiro e cliente)**: sessão do Django com proteção CSRF, nas mesmas rotas `/api/auth/`. O papel (`barbeiro` ou `cliente`) vem do perfil do usuário e é devolvido por `login/` e `me/`; o React redireciona por ele. Sessão é mais simples se React e API ficarem no mesmo domínio em produção (dúvida 7, mudança de requisito pedida pelo estagiário em 2026-12-13).
 - **Admin do Django**: pode continuar como atalho para o barbeiro cadastrar serviços na V1, enquanto as telas React não ficam prontas.
 
 ## Banco: SQLite (decidido)
@@ -62,8 +62,8 @@ Baseado nas entidades da seção 7 do documento de contextualização. Disponibi
 | Barbeiro (agenda) | usuario (FK para User), nome | Modelam-se vários, cadastra-se um (dúvida 1, suposição validada pelo estagiário). No MySQL, é a linha travada na reserva |
 | Funcionamento (agenda) | barbeiro, dia\_semana, abre, fecha | Uma linha por dia de trabalho |
 | Bloqueio (agenda) | barbeiro, inicio, fim, motivo | Períodos sem atendimento (RF12) |
-| Cliente (agendamentos) | nome, telefone | Sem conta no MVP (dúvida 7, suposição validada pelo estagiário). O telefone não identifica o cliente nas consultas |
-| Agendamento (agendamentos) | cliente, barbeiro, servicos (M2M), inicio, duracao\_min, fim, status, codigo | `duracao_min` gravada no agendamento (RN8); `fim` calculado para facilitar a consulta de sobreposição; `codigo` é um token aleatório, único, gerado em `services.py` e devolvido ao cliente na confirmação (dúvida 7) |
+| Cliente (agendamentos) | usuario (OneToOne para User), nome, telefone | Perfil do cliente, ligado ao usuário do login único (dúvida 7, mudança de requisito). Nome e telefone vêm daqui, não do corpo do agendamento. Sem cadastro pela API (dúvida 12) |
+| Agendamento (agendamentos) | cliente, barbeiro, servicos (M2M), inicio, duracao\_min, fim, status | `duracao_min` gravada no agendamento (RN8); `fim` calculado para facilitar a consulta de sobreposição; o cliente é o da sessão, e não há mais token (`codigo`): a sessão identifica quem pede (dúvida 7) |
 
 Status: `confirmado` (inicial, sem aprovação do barbeiro, dúvida 2), `cancelado`, `concluido` e `nao_compareceu` (dúvida 8). Todas as decisões são suposições validadas pelo estagiário. Não existe `pendente`. Só `confirmado` ocupa a agenda (`concluido` e `nao_compareceu` ficam no passado, onde ninguém agenda). `nao_compareceu` só pode ser marcado depois do horário de início do agendamento; o código deve manter `TODO(duvida-2)` e `TODO(duvida-8)` onde depender disso.
 
@@ -86,15 +86,15 @@ Os nomes exatos das chaves são definidos na implementação.
 | --- | --- | --- |
 | `GET /api/servicos/` | Cliente | UC01 |
 | `GET /api/disponibilidade/?data=&servicos=` | Cliente | UC02 |
-| `POST /api/agendamentos/` | Cliente | UC04 |
-| `GET /api/agendamentos/{codigo}/` | Cliente (código) | UC05 |
-| `POST /api/agendamentos/{codigo}/cancelar/` | Cliente (código) | UC06 |
+| `POST /api/agendamentos/` (`servicos`, `inicio`; o cliente é o da sessão) | Cliente (login) | UC04 |
+| `GET /api/meus-agendamentos/` | Cliente (login) | UC05 |
+| `POST /api/meus-agendamentos/{id}/cancelar/` | Cliente (login) | UC06 |
 | `GET /api/agenda/?inicio=&fim=` | Barbeiro (login) | UC07 |
 | `/api/servicos/`, `/api/funcionamento/`, `/api/bloqueios/` (CRUD) | Barbeiro (login) | UC08 a UC10 |
-| `GET /api/auth/csrf/`, `POST /api/auth/login/`, `POST /api/auth/logout/`, `GET /api/auth/me/` | Barbeiro | RNF04 |
+| `GET /api/auth/csrf/`, `POST /api/auth/login/`, `POST /api/auth/logout/`, `GET /api/auth/me/` (devolve `papel`) | Barbeiro e cliente | UC03, RNF04 |
 | `PATCH /api/agendamentos/{id}/` (duração, status, inclusive cancelar e `nao_compareceu`) | Barbeiro (login) | UC11, UC12 |
 
-A consulta por telefone (`GET /api/agendamentos/?telefone=`) foi removida: o cliente identifica o agendamento só pelo `codigo` recebido (dúvida 7, suposição validada pelo estagiário; `TODO(duvida-7)`). Login completo do cliente fica para depois do MVP.
+A consulta por telefone e o código (token) deixaram de existir: o cliente se identifica pela sessão e só enxerga os próprios agendamentos (dúvida 7, mudança de requisito pedida pelo estagiário; `TODO(duvida-7)`). Catálogo e disponibilidade seguem públicos. Não há rota de cadastro de cliente (dúvida 12).
 
 Com um só barbeiro cadastrado (dúvida 1), `disponibilidade` e `POST /api/agendamentos/` não recebem barbeiro e o back-end usa o único existente. O serviço `criar_agendamento` já recebe o barbeiro, para não exigir migração depois. `TODO(duvida-1)`.
 
@@ -104,11 +104,11 @@ Respostas de erro (convenção HTTP, não exigência do documento):
 | --- | --- |
 | `400` | Dados inválidos (E1) |
 | `409` | Horário indisponível (E2 a E4), ajuste de duração que colide com o próximo agendamento (dúvida 3, CA19), bloqueio sobre agendamentos existentes, com a lista dos conflitos no corpo (dúvida 6, CA17), cancelamento do cliente fora do prazo de `settings` (dúvida 4, CA21) e marcação de `nao_compareceu` antes do início (dúvida 8, CA23). O corpo traz o motivo |
-| `401` | Requisição sem autenticação a uma rota do barbeiro (padrão do DRF, CA20). O front redireciona ao login |
-| `403` | Barbeiro autenticado sem permissão para a operação. Nunca é usado nas rotas do cliente por código |
-| `404` | Rotas do cliente por código: o mesmo `404` para código inválido e para agendamento inexistente, com corpo idêntico (dúvida 7, CA22) |
+| `401` | Requisição sem login a uma rota do barbeiro ou do cliente (padrão do DRF, CA20). O front redireciona ao login |
+| `403` | Papel errado: cliente logado numa rota do barbeiro, ou barbeiro logado numa rota do cliente (CA25). Também a escrita sem token CSRF válido |
+| `404` | Cancelar agendamento que não é do cliente logado: o mesmo `404` para id inexistente e para id de outro cliente, com corpo idêntico (dúvida 7, CA22) |
 
-**Regra anti-enumeração:** as rotas do cliente nunca distinguem "código inválido" de "agendamento inexistente", nem por status, nem por corpo, nem por mensagem. Se respondessem `403` num caso e `404` no outro, alguém descobriria quais agendamentos existem (enumeração, risco citado pelo OWASP). Já o `409` de prazo vencido só ocorre depois de o código ter sido validado, então não revela nada a quem não o possui.
+**Regra anti-enumeração:** a rota de cancelar do cliente nunca distingue "agendamento de outro cliente" de "agendamento inexistente", nem por status, nem por corpo, nem por mensagem. Se respondesse `403` num caso e `404` no outro, alguém descobriria quais ids existem (enumeração, risco citado pelo OWASP). O `403` de papel errado é diferente: depende de quem está logado, não do id. Já o `409` de prazo vencido só ocorre depois de o agendamento ser confirmado como do cliente, então não revela nada a outra pessoa.
 
 O serviço nunca move outro agendamento por conta própria: em conflito, recusa e avisa (dúvidas 3 e 6).
 
@@ -122,10 +122,11 @@ barbearia/
     agenda/              Barbeiro, Funcionamento, Bloqueio
       disponibilidade.py   função pura: horários livres
     agendamentos/        Cliente, Agendamento
-      services.py          criar, ajustar, cancelar (com transação)
+      services.py          criar, ajustar, cancelar (com transação); cliente vem da sessão
       tests/               um teste por critério de aceitação
   frontend/
-    src/pages/           Catalogo, Agendar, MeusAgendamentos, Agenda (barbeiro)
+    src/pages/           Login (único), Catalogo, Agendar, Confirmacao, MeusAgendamentos (cliente), Agenda (barbeiro)
+    src/auth/            AuthContext (sessão e papel), RequireAuth (guarda por papel)
     src/api/             funções que chamam a API
 ```
 
