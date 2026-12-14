@@ -5,14 +5,17 @@ import { definirAoPerderSessao } from '../api/http'
 const Ctx = createContext(null)
 export const useAuth = () => useContext(Ctx)
 
-/** Estado da sessão do barbeiro: 'carregando' | 'logado' | 'anonimo' (CA20, RNF04). */
+/**
+ * Estado da sessão (login único): 'carregando' | 'logado' | 'anonimo' (CA20, RNF04).
+ * `usuario.papel` ('barbeiro' | 'cliente') vem do back-end e decide para onde ir.
+ */
 export function AuthProvider({ children }) {
   const [estado, setEstado] = useState('carregando')
   const [usuario, setUsuario] = useState(null)
   const [expirou, setExpirou] = useState(false)
 
   useEffect(() => {
-    // 401 em qualquer rota do barbeiro: a sessão acabou, volta ao login.
+    // 401 em qualquer rota protegida: a sessão acabou, volta ao login.
     definirAoPerderSessao(() => {
       setUsuario(null)
       setEstado((e) => {
@@ -32,6 +35,7 @@ export function AuthProvider({ children }) {
     setUsuario(u)
     setExpirou(false)
     setEstado('logado')
+    return u
   }, [])
 
   const sair = useCallback(async () => {

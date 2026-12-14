@@ -8,9 +8,9 @@ from datetime import timedelta
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from agendamentos.models import Agendamento, Cliente
+from agendamentos.models import Agendamento
 from agendamentos.services import criar_agendamento
-from agendamentos.tests.test_services import CLIENTE, fixar_agora, h, montar_cenario
+from agendamentos.tests.test_services import fixar_agora, h, montar_cenario
 from agenda.models import Bloqueio
 from catalogo.models import Servico
 
@@ -23,14 +23,11 @@ class ApiBase(TestCase):
     def setUp(self):
         montar_cenario(self)
         self.api = APIClient()
+        # Agendar exige cliente logado (login único); catálogo e horários seguem públicos.
+        self.api.force_login(self.cliente.usuario)
 
     def post(self, **extra):
-        corpo = {
-            "servicos": [self.corte.pk],
-            "inicio": iso(h(14)),
-            "nome": "João",
-            "telefone": "11999999999",
-        }
+        corpo = {"servicos": [self.corte.pk], "inicio": iso(h(14))}
         corpo.update(extra)
         return self.api.post("/api/agendamentos/", corpo, format="json")
 
@@ -56,7 +53,7 @@ class CatalogoApiTests(ApiBase):
 
 class DisponibilidadeApiTests(ApiBase):
     def test_disponibilidade_lista_horarios_livres_do_dia(self):
-        criar_agendamento(self.barbeiro, [self.corte], h(14), CLIENTE)
+        criar_agendamento(self.barbeiro, [self.corte], h(14), self.cliente)
 
         resp = self.api.get(
             "/api/disponibilidade/", {"data": "2026-12-14", "servicos": str(self.corte.pk)}
@@ -124,29 +121,13 @@ class CriarAgendamentoApiTests(ApiBase):
 
         self.assertEqual(resp.status_code, 201)
         corpo = resp.json()
-        self.assertTrue(corpo["codigo"])
+        self.assertEqual(corpo["cliente"], "João")
         self.assertEqual(corpo["status"], "confirmado")
         self.assertEqual(corpo["duracao_min"], 30)
         self.assertEqual([s["nome"] for s in corpo["servicos"]], ["Corte"])
         ag = Agendamento.objects.get()
-        self.assertEqual(ag.codigo, corpo["codigo"])
-        self.assertEqual(ag.cliente.telefone, "11999999999")
-
-    def test_ca05_sem_telefone_nao_grava_e_aponta_o_campo(self):
-        resp = self.post(telefone="")
-
-        self.assertEqual(resp.status_code, 400)
-        self.assertEqual(set(resp.json()), {"telefone"})
-        self.assertEqual(Agendamento.objects.count(), 0)
-        self.assertEqual(Cliente.objects.count(), 0)
-
-    def test_ca05_telefone_ausente_nao_grava_e_aponta_o_campo(self):
-        corpo = {"servicos": [self.corte.pk], "inicio": iso(h(14)), "nome": "João"}
-        resp = self.api.post("/api/agendamentos/", corpo, format="json")
-
-        self.assertEqual(resp.status_code, 400)
-        self.assertIn("telefone", resp.json())
-        self.assertEqual(Agendamento.objects.count(), 0)
+        self.assertEqual(ag.pk, corpo["id"])
+        self.assertEqual(ag.cliente, self.cliente)
 
     def test_ca05_sem_servico_nao_grava_e_aponta_o_campo(self):
         resp = self.post(servicos=[])
@@ -154,7 +135,6 @@ class CriarAgendamentoApiTests(ApiBase):
         self.assertEqual(resp.status_code, 400)
         self.assertEqual(set(resp.json()), {"servicos"})
         self.assertEqual(Agendamento.objects.count(), 0)
-        self.assertEqual(Cliente.objects.count(), 0)
 
     def test_ca05_servico_inativo_ou_inexistente_aponta_servicos(self):
         self.corte.ativo = False
@@ -168,7 +148,7 @@ class CriarAgendamentoApiTests(ApiBase):
     def test_ca05_varios_campos_faltando_apontam_todos(self):
         resp = self.api.post("/api/agendamentos/", {}, format="json")
         self.assertEqual(resp.status_code, 400)
-        self.assertEqual(set(resp.json()), {"servicos", "inicio", "nome", "telefone"})
+        self.assertEqual(set(resp.json()), {"servicos", "inicio"})
 
     def test_ca24_409_no_passado(self):
         fixar_agora(self, h(14, 0))
@@ -204,7 +184,7 @@ class CriarAgendamentoApiTests(ApiBase):
 
     def test_409_ocupado(self):
         # E2: horário já tomado por outro agendamento.
-        criar_agendamento(self.barbeiro, [self.corte], h(14), CLIENTE)
+        criar_agendamento(self.barbeiro, [self.corte], h(14), self.cliente)
         resp = self.post(inicio=iso(h(14)))
         self.assertEqual(resp.status_code, 409)
         self.assertEqual(resp.json(), {"motivo": "ocupado"})
@@ -212,7 +192,7 @@ class CriarAgendamentoApiTests(ApiBase):
 
     def test_409_tempo_insuficiente(self):
         # E4: começa livre, mas a duração invade o agendamento das 15h.
-        criar_agendamento(self.barbeiro, [self.corte], h(15), CLIENTE)
+        criar_agendamento(self.barbeiro, [self.corte], h(15), self.cliente)
         resp = self.post(inicio=iso(h(14, 30)), servicos=[self.sobrancelha.pk])
         self.assertEqual(resp.status_code, 409)
         self.assertEqual(resp.json(), {"motivo": "tempo_insuficiente"})

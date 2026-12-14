@@ -1,11 +1,13 @@
-"""Autenticação por sessão do Django para a área do barbeiro (RNF04): /api/auth/."""
+"""Login único de barbeiro e cliente, por sessão do Django (RNF04): /api/auth/.
+
+TODO(duvida-7): login único é mudança de requisito pedida pelo estagiário (2026-12-13)."""
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from agendamentos.tests.test_services import montar_cenario  # cria o barbeiro "barbeiro"/"x"
+from agendamentos.tests.test_services import montar_cenario, novo_cliente  # cria o barbeiro "barbeiro" e o cliente "joão"
 
 SENHA = "senha-forte-123"
 
@@ -49,12 +51,31 @@ class LoginTests(AuthBase):
     def test_login_valido_abre_sessao_e_me_responde(self):
         resp = self.login()
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json(), {"username": "barbeiro", "nome": "Zé"})
+        esperado = {"username": "barbeiro", "nome": "Zé", "papel": "barbeiro"}
+        self.assertEqual(resp.json(), esperado)
         me = self.api.get("/api/auth/me/")
         self.assertEqual(me.status_code, 200)
-        self.assertEqual(me.json(), {"username": "barbeiro", "nome": "Zé"})
+        self.assertEqual(me.json(), esperado)
         # A sessão vale para as rotas do barbeiro.
         self.assertEqual(self.api.get("/api/bloqueios/").status_code, 200)
+
+    def test_ca25_cliente_entra_pelo_mesmo_login_e_o_papel_vem_do_perfil(self):
+        self.cliente.usuario.set_password(SENHA)
+        self.cliente.usuario.save()
+
+        resp = self.login(username="joão", password=SENHA)
+
+        esperado = {"username": "joão", "nome": "João", "papel": "cliente"}
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), esperado)
+        self.assertEqual(self.api.get("/api/auth/me/").json(), esperado)
+        # A sessão do cliente vale na área do cliente e não abre a do barbeiro.
+        self.assertEqual(self.api.get("/api/meus-agendamentos/").status_code, 200)
+        self.assertEqual(self.api.get("/api/bloqueios/").status_code, 403)
+
+    def test_ca25_barbeiro_logado_nao_abre_a_area_do_cliente(self):
+        self.login()
+        self.assertEqual(self.api.get("/api/meus-agendamentos/").status_code, 403)
 
     def test_login_sem_csrf_e_recusado(self):
         resp = self.api.post(
@@ -84,10 +105,10 @@ class LoginTests(AuthBase):
         self.assertEqual(inativo.status_code, 400)
         self.assertEqual(inativo.json(), inexistente.json())
 
-    def test_usuario_valido_sem_perfil_de_barbeiro_recebe_o_mesmo_400(self):
-        get_user_model().objects.create_user("cliente", password=SENHA)
+    def test_usuario_valido_sem_perfil_de_barbeiro_nem_de_cliente_recebe_o_mesmo_400(self):
+        get_user_model().objects.create_user("semperfil", password=SENHA)
         token = self.csrf()
-        sem_perfil = self.login(username="cliente", token=token)
+        sem_perfil = self.login(username="semperfil", token=token)
         inexistente = self.login(username="ninguem", token=token)
         self.assertEqual(sem_perfil.status_code, 400)
         self.assertEqual(sem_perfil.json(), inexistente.json())

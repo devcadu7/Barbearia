@@ -7,9 +7,10 @@ sequenceDiagram
     participant D as disponibilidade.py
     participant DB as SQLite
 
-    C->>R: Escolhe serviço(s), horário e informa nome e telefone
-    R->>V: POST /api/agendamentos/ (JSON)
-    V->>V: serializer.is_valid() (RN1)
+    C->>R: Escolhe serviço(s) e horário (já logado como cliente)
+    R->>V: POST /api/agendamentos/ (JSON + cookie de sessão + CSRF)
+    V->>V: sessão e papel Cliente (401 sem login, 403 se barbeiro)
+    V->>V: serializer.is_valid() (RN1); o cliente vem da sessão
     alt Dados inválidos (E1)
         V-->>R: 400 + erros por campo
         R-->>C: Destaca campos a corrigir

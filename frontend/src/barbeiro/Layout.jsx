@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { useAuth } from './AuthContext'
+import { useAuth } from '../auth/AuthContext'
 
 export default function Layout() {
   const { usuario, sair } = useAuth()
@@ -15,7 +15,7 @@ export default function Layout() {
         <span className="dica">{usuario?.nome}</span>
         <button type="button" className="mini" onClick={async () => {
           await sair()
-          navigate('/barbeiro/login', { replace: true })
+          navigate('/login', { replace: true })
         }}>Sair</button>
       </nav>
       <Outlet />

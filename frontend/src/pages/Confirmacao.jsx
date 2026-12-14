@@ -35,11 +35,7 @@ export default function Confirmacao() {
         <p><span>Serviços</span><strong>{ag.servicos.map((s) => s.nome).join(', ')}</strong></p>
         <p><span>Total</span><strong>{preco(total)}</strong></p>
       </div>
-      <div className="cartao codigo">
-        <span>Seu código</span>
-        <code>{ag.codigo}</code>
-        <small>Guarde este código: é a única forma de consultar ou cancelar o agendamento.</small>
-      </div>
+      <Link className="botao secundario" to="/cliente">Meus agendamentos</Link>
       <Link className="botao secundario" to="/">Novo agendamento</Link>
     </section>
   )

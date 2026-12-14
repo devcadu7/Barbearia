@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { useAuth } from '../../barbeiro/AuthContext'
-import ErroApi from '../../barbeiro/ErroApi'
+import { useAuth } from '../auth/AuthContext'
+import { casaDoPapel } from '../auth/RequireAuth'
+import ErroApi from '../barbeiro/ErroApi'
 
+// Login único: barbeiro e cliente entram por aqui. O papel vem do back-end e decide o destino.
 export default function Login() {
-  const { estado, expirou, entrar } = useAuth()
+  const { estado, usuario: logado, expirou, entrar } = useAuth()
   const navigate = useNavigate()
   const local = useLocation()
   const [usuario, setUsuario] = useState('')
@@ -12,15 +14,19 @@ export default function Login() {
   const [erro, setErro] = useState(null)
   const [enviando, setEnviando] = useState(false)
 
-  if (estado === 'logado') return <Navigate to={local.state?.de ?? '/barbeiro'} replace />
+  // `de` é para onde a pessoa queria ir. Se for da área do outro papel, o RequireAuth
+  // manda para a casa do papel dela.
+  const destino = (papel) => local.state?.de ?? casaDoPapel(papel)
+
+  if (estado === 'logado') return <Navigate to={destino(logado?.papel)} replace />
 
   const enviar = async (e) => {
     e.preventDefault()
     setEnviando(true)
     setErro(null)
     try {
-      await entrar(usuario, senha)
-      navigate(local.state?.de ?? '/barbeiro', { replace: true })
+      const u = await entrar(usuario, senha)
+      navigate(destino(u.papel), { replace: true })
     } catch (err) {
       setErro(err)
     } finally {
@@ -30,7 +36,7 @@ export default function Login() {
 
   return (
     <form className="cartao login" onSubmit={enviar} noValidate>
-      <h1>Área do barbeiro</h1>
+      <h1>Entrar</h1>
       {expirou && <div className="alerta" role="status">Sua sessão expirou. Entre de novo.</div>}
       <label className="campo">
         Usuário

@@ -3,22 +3,23 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError, buscarDisponibilidade, criarAgendamento } from '../api'
 import Servicos from '../components/Servicos'
 import useServicos from '../components/useServicos'
+import { useAuth } from '../auth/AuthContext'
 import { duracao, horaDe, hojeISO, motivoTexto } from '../format'
 
+// Nome e telefone vêm do perfil do cliente logado; o back-end só aponta se faltarem lá.
 const CAMPOS = ['servicos', 'inicio', 'nome', 'telefone']
-const ROTULO = { servicos: 'Serviços', inicio: 'Horário', nome: 'Nome', telefone: 'Telefone' }
+const ROTULO = { servicos: 'Serviços', inicio: 'Horário', nome: 'Nome (perfil)', telefone: 'Telefone (perfil)' }
 
 export default function Agendar() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
+  const { usuario } = useAuth()
   const { servicos, estado } = useServicos()
 
   const sel = (params.get('servicos') ?? '')
     .split(',').map(Number).filter(Boolean)
   const [data, setData] = useState(hojeISO())
   const [inicio, setInicio] = useState('')
-  const [nome, setNome] = useState('')
-  const [telefone, setTelefone] = useState('')
 
   const [disp, setDisp] = useState(null) // { duracao_min, horarios }
   const [carregandoHorarios, setCarregandoHorarios] = useState(false)
@@ -65,7 +66,7 @@ export default function Agendar() {
     setAviso('')
     setEnviando(true)
     try {
-      const ag = await criarAgendamento({ servicos: sel, inicio, nome, telefone })
+      const ag = await criarAgendamento({ servicos: sel, inicio })
       sessionStorage.setItem('agendamento', JSON.stringify(ag)) // sobrevive ao F5
       navigate('/confirmacao', { state: { agendamento: ag } })
     } catch (e) {
@@ -162,30 +163,9 @@ export default function Agendar() {
       {msg('inicio') && <p className="msg-erro">{msg('inicio')}</p>}
 
       <h2>3. Seus dados</h2>
-      <label className="campo">
-        Nome
-        <input
-          value={nome}
-          autoComplete="name"
-          aria-invalid={!!msg('nome')}
-          className={msg('nome') ? 'campo-erro' : ''}
-          onChange={(e) => setNome(e.target.value)}
-        />
-        {msg('nome') && <span className="msg-erro">{msg('nome')}</span>}
-      </label>
-      <label className="campo">
-        Telefone
-        <input
-          type="tel"
-          inputMode="tel"
-          value={telefone}
-          autoComplete="tel"
-          aria-invalid={!!msg('telefone')}
-          className={msg('telefone') ? 'campo-erro' : ''}
-          onChange={(e) => setTelefone(e.target.value)}
-        />
-        {msg('telefone') && <span className="msg-erro">{msg('telefone')}</span>}
-      </label>
+      <p className="dica">
+        Agendando como <strong>{usuario?.nome}</strong>. Nome e telefone são os do seu perfil.
+      </p>
 
       <div className="barra-fixa">
         <button className="botao" type="submit" disabled={enviando}>

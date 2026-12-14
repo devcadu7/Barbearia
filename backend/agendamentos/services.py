@@ -7,7 +7,6 @@ ou ROLLBACK da primeira e só então consulta a agenda. select_for_update()
 não tem efeito no SQLite e não é usado.
 """
 
-import secrets
 from datetime import timedelta
 
 from django.conf import settings
@@ -18,7 +17,7 @@ from agenda.disponibilidade import OCUPADO, TEMPO_INSUFICIENTE, verificar
 from agenda.models import Bloqueio, Funcionamento
 from catalogo.models import Servico
 
-from .models import Agendamento, Cliente
+from .models import Agendamento
 
 
 class ServicoInvalido(Exception):
@@ -34,17 +33,32 @@ class HorarioIndisponivel(Exception):
         super().__init__(motivo)
 
 
-def criar_agendamento(barbeiro, servicos, inicio, dados_cliente):
-    """Cria um Agendamento confirmado.
+class PerfilIncompleto(Exception):
+    """O perfil do cliente não tem os dados exigidos (E1). `campos`: os que faltam.
 
-    Levanta HorarioIndisponivel se não couber e ServicoInvalido se os serviços forem inválidos.
+    TODO(duvida-11): hoje só se exige nome e telefone não vazios; o formato do telefone
+    segue sem decisão.
+    """
+
+    def __init__(self, campos):
+        self.campos = campos
+        super().__init__(", ".join(campos))
+
+
+def criar_agendamento(barbeiro, servicos, inicio, cliente):
+    """Cria um Agendamento confirmado para o `cliente` (o perfil do usuário logado).
+
+    Levanta HorarioIndisponivel se não couber, ServicoInvalido se os serviços forem
+    inválidos e PerfilIncompleto se o perfil não tiver nome ou telefone.
 
     servicos: Servico(s) ativos (ao menos um, RN1). inicio: datetime com fuso.
-    dados_cliente: dict com "nome" e "telefone" (validados pelo serializer).
     """
     ids = {s.pk for s in servicos}
     if not ids:
         raise ServicoInvalido("Informe ao menos um serviço (RN1).")
+    faltam = [c for c in ("nome", "telefone") if not getattr(cliente, c).strip()]
+    if faltam:
+        raise PerfilIncompleto(faltam)
 
     with transaction.atomic():
         # Durações lidas já dentro da transação (RN3). Serviço inativo não
@@ -95,17 +109,66 @@ def criar_agendamento(barbeiro, servicos, inicio, dados_cliente):
         if motivo:
             raise HorarioIndisponivel(motivo)
 
-        cliente = Cliente.objects.create(
-            nome=dados_cliente["nome"], telefone=dados_cliente["telefone"]
-        )
         agendamento = Agendamento.objects.create(
             cliente=cliente,
             barbeiro=barbeiro,
             inicio=inicio,
             duracao_min=duracao_min,
-            codigo=secrets.token_urlsafe(32),
         )
         agendamento.servicos.set(do_banco)
+        return agendamento
+
+
+# --- Cliente: consultar e cancelar os próprios agendamentos (UC05, UC06) ------
+
+
+class AgendamentoNaoEncontrado(Exception):
+    """Não há agendamento com esse id para esse cliente. Id inexistente e id de outro
+    cliente são o mesmo caso (CA22): nada revela que o agendamento existe."""
+
+
+class PrazoCancelamentoVencido(Exception):
+    """Falta menos que settings.PRAZO_CANCELAMENTO_MIN para o início (ou já começou)."""
+
+
+def agendamentos_do_cliente(cliente):
+    """UC05: só os agendamentos do `cliente` (o da sessão), do mais novo ao mais antigo.
+
+    TODO(duvida-7): login único (mudança de requisito pedida pelo estagiário).
+    """
+    return (
+        Agendamento.objects.filter(cliente=cliente)
+        .select_related("cliente")
+        .prefetch_related("servicos")
+        .order_by("-inicio")
+    )
+
+
+def cancelar_agendamento(cliente, pk):
+    """UC06: o `cliente` cancela o próprio agendamento, dentro do prazo.
+
+    Levanta AgendamentoNaoEncontrado (inexistente ou de outro cliente),
+    OperacaoInvalida("agendamento_nao_confirmado") se já não estiver confirmado, ou
+    PrazoCancelamentoVencido (então só o barbeiro cancela).
+
+    TODO(duvida-4): prazo mínimo de settings.PRAZO_CANCELAMENTO_MIN (120 min) é
+    suposição validada pelo estagiário.
+    """
+    with transaction.atomic():
+        # Relido dentro da transação: a trava de escrita já está tomada.
+        try:
+            agendamento = Agendamento.objects.select_related("cliente").get(
+                pk=pk, cliente=cliente
+            )
+        except Agendamento.DoesNotExist:
+            raise AgendamentoNaoEncontrado from None
+        if agendamento.status != Agendamento.Status.CONFIRMADO:
+            raise OperacaoInvalida("agendamento_nao_confirmado")
+        limite = agendamento.inicio - timedelta(minutes=settings.PRAZO_CANCELAMENTO_MIN)
+        if timezone.now() > limite:
+            raise PrazoCancelamentoVencido
+        agendamento.status = Agendamento.Status.CANCELADO
+        agendamento.save()
         return agendamento
 
 

@@ -1,14 +1,4 @@
-import { renovarCsrf, request } from './http'
-
-// --- Sessão (RNF04) ---
-export const me = () => request('/api/auth/me/')
-export const login = async (username, password) => {
-  await renovarCsrf()
-  const usuario = await request('/api/auth/login/', { method: 'POST', body: { username, password } })
-  await renovarCsrf() // o login troca o token CSRF
-  return usuario
-}
-export const logout = () => request('/api/auth/logout/', { method: 'POST' })
+import { request } from './http'
 
 // --- UC07: agenda. `inicio` e `fim` são datas AAAA-MM-DD, intervalo [inicio, fim) ---
 export const listarAgenda = (inicio, fim) => request('/api/agenda/', { params: { inicio, fim } })

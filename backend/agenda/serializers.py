@@ -61,7 +61,7 @@ class ClienteAgendaSerializer(serializers.Serializer):
 
 
 class AgendaSerializer(serializers.ModelSerializer):
-    """Agendamento como o barbeiro vê (UC07). Sem `codigo`: é segredo do cliente (dúvida 7)."""
+    """Agendamento como o barbeiro vê (UC07). Mostra nome e telefone do perfil do cliente."""
 
     cliente = ClienteAgendaSerializer(read_only=True)
     servicos = ServicoResumoSerializer(many=True, read_only=True)

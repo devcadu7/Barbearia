@@ -14,7 +14,7 @@ from rest_framework.test import APIClient
 from agenda.models import Bloqueio, Funcionamento
 from agendamentos.models import Agendamento
 from agendamentos.services import criar_agendamento
-from agendamentos.tests.test_services import CLIENTE, fixar_agora, h, montar_cenario
+from agendamentos.tests.test_services import fixar_agora, h, montar_cenario
 from catalogo.models import Servico
 
 TOKEN_CSRF = "a" * 32
@@ -32,7 +32,7 @@ class BarbeiroBase(TestCase):
 
     def agendar(self, inicio, servicos=None):
         return criar_agendamento(
-            self.barbeiro, servicos or [self.corte], inicio, CLIENTE
+            self.barbeiro, servicos or [self.corte], inicio, self.cliente
         )
 
 
@@ -149,7 +149,7 @@ class CA12AgendaTests(BarbeiroBase):
         Funcionamento.objects.create(
             barbeiro=outro, dia_semana=0, abre=time(9), fecha=time(18)
         )
-        criar_agendamento(outro, [self.corte], h(10), CLIENTE)
+        criar_agendamento(outro, [self.corte], h(10), self.cliente)
         resp = self.api.get("/api/agenda/", {"inicio": "2026-12-14", "fim": "2026-12-15"})
         self.assertEqual(resp.json(), [])
 
@@ -329,6 +329,14 @@ class BloqueioTests(BarbeiroBase):
         a2.refresh_from_db()
         self.assertEqual(a1.status, "confirmado")
         self.assertEqual(a2.status, "confirmado")
+
+    def test_ca17_conflitos_saem_no_fuso_da_barbearia(self):
+        """RNF05: o front exibe a hora do próprio texto ISO, então ela não pode vir em UTC."""
+        self.agendar(h(12, 15))
+        resp = self.api.post("/api/bloqueios/", self.corpo(h(12), h(13)), format="json")
+        conflito = resp.json()["conflitos"][0]
+        self.assertEqual(conflito["inicio"], "2026-12-14T12:15:00-03:00")
+        self.assertEqual(conflito["fim"], "2026-12-14T12:45:00-03:00")
 
     def test_ca17_agendamento_cancelado_nao_conflita(self):
         a = self.agendar(h(12, 15))
@@ -551,10 +559,10 @@ class AjustarAgendamentoTests(BarbeiroBase):
 
     def test_nada_alem_de_duracao_e_status_e_alterado(self):
         a = self.agendar(h(14))
-        self.patch(a, {"duracao_min": 20, "inicio": iso(h(10)), "codigo": "x"})
+        self.patch(a, {"duracao_min": 20, "inicio": iso(h(10)), "cliente": 999})
         a.refresh_from_db()
         self.assertEqual(a.inicio, h(14))
-        self.assertNotEqual(a.codigo, "x")
+        self.assertEqual(a.cliente, self.cliente)
 
 
 class FuncionamentoConflitoTests(BarbeiroBase):
