@@ -88,3 +88,96 @@ h2 { font-size: var(--texto-lg); }
 .m1-vazio p { margin: var(--esp-2) 0 var(--esp-4); color: var(--cor-texto-suave); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ===== Extensões do projeto (só tokens, mesmo estilo: chanfro nos controles, sem sombra) ===== */
+.m1-pagina { max-width: var(--largura-conteudo); margin: 0 auto; padding: var(--esp-6) var(--esp-4) var(--esp-7); }
+.m1-pagina--larga { max-width: calc(var(--largura-conteudo) + var(--esp-7) * 3); }
+.m1-pagina h1 { margin-bottom: var(--esp-2); }
+.m1-pagina h2 { margin: var(--esp-5) 0 var(--esp-2); font-family: var(--fonte-texto); font-weight: 600; font-size: var(--texto-md); color: var(--cor-texto-forte); }
+.m1-titulo-catalogo { font-size: var(--texto-2xl); }
+.m1-subtitulo { color: var(--cor-texto-suave); margin: 0 0 var(--esp-5); }
+.m1-ajuda { color: var(--cor-texto-suave); font-size: var(--texto-sm); margin: var(--esp-1) 0 var(--esp-3); }
+.m1-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--esp-2); }
+.m1-lista > .m1-card + .m1-card, .m1-lista > li + li { margin-top: 0; }
+.m1-pilha { display: grid; gap: var(--esp-3); }
+.m1-linha-acoes { display: flex; flex-wrap: wrap; align-items: end; gap: var(--esp-2); margin-top: var(--esp-3); }
+.m1-barra { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--esp-2); margin: var(--esp-4) 0 var(--esp-2); }
+.m1-estado { color: var(--cor-texto-suave); margin: var(--esp-3) 0; }
+.m1-link { color: var(--cor-texto-forte); font-weight: 600; text-underline-offset: 3px; }
+.m1-link:focus-visible { outline: var(--borda-forte) solid var(--cor-foco); outline-offset: 2px; }
+
+/* Botões: variações */
+.m1-btn--secundario { --_borda: var(--m1-preto); --_fundo: var(--m1-branco); --_texto: var(--m1-preto); }
+.m1-btn--pequeno { min-height: 36px; padding: 0 calc(var(--chanfro) + var(--esp-3)); }
+.m1-btn--topo { --_borda: var(--m1-branco); --_fundo: var(--m1-preto); --_texto: var(--m1-branco); }
+.m1-btn--topo:hover::before { background: var(--m1-grafite); }
+.m1-btn--topo:focus-visible { outline-color: var(--m1-latao); }
+a.m1-btn { text-decoration: none; }
+
+/* Cabeçalho: variações */
+.m1-topo .m1-nav-usuario { color: var(--m1-branco); font-size: var(--texto-sm); }
+.m1-topo nav { align-items: center; flex-wrap: wrap; }
+.m1-topo nav a, .m1-topo nav button { white-space: nowrap; }
+.m1-topo nav .m1-nav-sair { background: none; border: 0; padding: var(--esp-2) 0; color: var(--m1-branco); font: inherit; font-size: var(--texto-sm); cursor: pointer; border-bottom: var(--borda-forte) solid transparent; }
+.m1-topo nav .m1-nav-sair:focus-visible { outline: var(--borda-forte) solid var(--m1-latao); outline-offset: 4px; }
+
+/* Card: opção de serviço (nome, descrição e duração empilhados) */
+.m1-opcao__texto { display: grid; }
+.m1-opcao__texto .m1-card__meta { display: block; }
+
+/* Resumo fixo do catálogo: total e ação */
+.m1-resumo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); margin-top: var(--esp-5);
+  padding: var(--esp-4) var(--esp-5); background: var(--cor-superficie); border-top: var(--borda-forte) solid var(--m1-preto); }
+.m1-resumo__texto { display: grid; }
+.m1-resumo .m1-preco { font-size: var(--texto-xl); }
+
+/* Grade de horários */
+.m1-horarios { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--esp-2); }
+.m1-horario { min-height: var(--altura-controle); background: var(--m1-branco); color: var(--m1-preto); cursor: pointer;
+  border: var(--borda) solid var(--cor-borda-controle); border-radius: var(--raio-card);
+  font: var(--texto-lg)/1 var(--fonte-display); }
+.m1-horario:hover { background: var(--m1-neutro-fundo); }
+.m1-horario[aria-checked="true"] { background: var(--m1-preto); color: var(--m1-branco); border-color: var(--m1-preto); }
+.m1-horario:focus-visible { outline: var(--borda-forte) solid var(--cor-foco); outline-offset: 2px; }
+.m1-horarios[aria-invalid="true"] { outline: var(--borda-forte) solid var(--m1-erro); outline-offset: 4px; }
+
+/* Detalhes (confirmação, meus agendamentos) */
+.m1-detalhes { display: grid; gap: var(--esp-2); }
+.m1-detalhes .m1-card__linha { border-bottom: var(--borda) solid var(--cor-divisoria); padding-bottom: var(--esp-2); }
+.m1-detalhes .m1-card__linha:last-child { border-bottom: 0; padding-bottom: 0; }
+.m1-detalhes dt { color: var(--cor-texto-suave); font-size: var(--texto-sm); }
+.m1-detalhes dd { margin: 0; font-weight: 600; text-align: right; color: var(--cor-texto-forte); }
+.m1-card--inativo { background: var(--m1-neutro-fundo); }
+
+/* Item da agenda: horário em serifa, serviço e cliente, selo à direita */
+.m1-item { display: grid; grid-template-columns: 96px 1fr auto; gap: var(--esp-4); align-items: center; }
+.m1-item__hora { font-family: var(--fonte-display); font-size: var(--texto-lg); color: var(--cor-texto-forte); white-space: nowrap; }
+.m1-item__acoes { grid-column: 1 / -1; display: grid; gap: var(--esp-2); border-top: var(--borda) solid var(--cor-divisoria); padding-top: var(--esp-3); }
+.m1-item__acoes form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--esp-2); }
+.m1-item--cancelado .m1-card__nome { color: var(--cor-texto-suave); }
+@media (max-width: 560px) { .m1-item { grid-template-columns: 1fr auto; } .m1-item__hora { grid-column: 1 / -1; } }
+
+/* Segmento de navegação (‹ Hoje ›) */
+.m1-segmento button:disabled { color: var(--m1-chumbo); cursor: not-allowed; }
+
+/* Mês */
+.m1-mes { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--esp-1); }
+.m1-mes__cab { text-align: center; font-size: var(--texto-xs); color: var(--cor-texto-suave); font-weight: 600; }
+.m1-mes__dia { min-height: 56px; display: grid; align-content: space-between; padding: var(--esp-1) var(--esp-2); text-align: left;
+  background: var(--m1-branco); border: var(--borda) solid var(--cor-borda-controle); border-radius: var(--raio-card); cursor: pointer;
+  font: var(--texto-sm) var(--fonte-texto); color: var(--m1-preto); }
+.m1-mes__dia:hover { background: var(--m1-neutro-fundo); }
+.m1-mes__dia--com { border-color: var(--m1-preto); border-width: var(--borda-forte); }
+.m1-mes__dia small { justify-self: end; font-family: var(--fonte-display); font-size: var(--texto-md); color: var(--cor-acento-texto); }
+.m1-mes__dia:focus-visible { outline: var(--borda-forte) solid var(--cor-foco); outline-offset: 2px; }
+
+/* Login */
+.m1-login { max-width: 400px; margin: var(--esp-6) auto 0; display: grid; gap: var(--esp-3); }
+
+/* Alertas: lista interna e variante neutra */
+.m1-alerta ul { margin: var(--esp-1) 0 0; padding-left: var(--esp-5); color: var(--m1-grafite); }
+.m1-alerta--info { background: var(--m1-neutro-fundo); color: var(--m1-grafite); }
+.m1-alerta + * { margin-top: var(--esp-3); }
+.m1-vazio .m1-btn { margin-top: var(--esp-1); }
+.m1-vazio--compacto { padding: var(--esp-5); }
+.m1-item__erro { grid-column: 1 / -1; }

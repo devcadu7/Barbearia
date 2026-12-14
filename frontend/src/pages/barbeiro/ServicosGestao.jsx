@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import * as api from '../../api'
 import Campo from '../../barbeiro/Campo'
 import ErroApi from '../../barbeiro/ErroApi'
+import Vazio from '../../components/Vazio'
 import { duracao, preco } from '../../format'
 
 const VAZIO = { nome: '', descricao: '', preco: '', duracao_padrao_min: '' }
@@ -12,6 +13,7 @@ export default function ServicosGestao() {
   const [erroLista, setErroLista] = useState(null)
   const [erroAcao, setErroAcao] = useState(null)
   const [editando, setEditando] = useState(null) // serviço ou 'novo'
+  const [desativando, setDesativando] = useState(null) // id
 
   const carregar = useCallback(async () => {
     try {
@@ -31,6 +33,8 @@ export default function ServicosGestao() {
       await carregar()
     } catch (e) {
       setErroAcao(e)
+    } finally {
+      setDesativando(null)
     }
   }
 
@@ -43,26 +47,46 @@ export default function ServicosGestao() {
         ? <Formulario servico={editando === 'novo' ? null : editando}
           aoSalvar={async () => { setEditando(null); await carregar() }}
           aoCancelar={() => setEditando(null)} />
-        : <button type="button" className="mini" onClick={() => setEditando('novo')}>Novo serviço</button>}
+        : servicos?.length !== 0 && (
+          <button type="button" className="m1-btn m1-btn--primario" onClick={() => setEditando('novo')}>Novo serviço</button>
+        )}
 
-      {servicos === null && !erroLista && <p className="dica">Carregando…</p>}
-      <ul className="lista espaco-topo">
+      {servicos === null && !erroLista && <p className="m1-estado">Carregando…</p>}
+      {servicos?.length === 0 && (
+        <Vazio acao={!editando && <button type="button" className="m1-btn m1-btn--secundario" onClick={() => setEditando('novo')}>Novo serviço</button>}>
+          Nenhum serviço cadastrado. Cadastre o primeiro para os clientes poderem agendar.
+        </Vazio>
+      )}
+      <ul className="m1-lista">
         {servicos?.map((s) => (
-          <li key={s.id} className={`cartao servico-gestao ${s.ativo ? '' : 'inativo'}`}>
-            <div className="agendamento-topo">
-              <strong>{s.nome}</strong>
-              <span className="preco">{preco(s.preco)}</span>
+          <li key={s.id} className={`m1-card ${s.ativo ? '' : 'm1-card--inativo'}`}>
+            <div className="m1-card__linha">
+              <strong className="m1-card__nome">{s.nome}</strong>
+              <span className="m1-preco">{preco(s.preco)}</span>
             </div>
-            <div className="dica">{duracao(s.duracao_padrao_min)}{s.descricao ? ` · ${s.descricao}` : ''}</div>
-            {!s.ativo && <div className="selo cancelado">Inativo</div>}
-            <div className="linha">
-              <button type="button" className="mini" onClick={() => setEditando(s)}>Editar</button>
-              {s.ativo
-                ? <button type="button" className="mini perigo" onClick={() => alterarAtivo(s, false)}>
-                  Desativar
-                </button>
-                : <button type="button" className="mini" onClick={() => alterarAtivo(s, true)}>Reativar</button>}
-            </div>
+            <div className="m1-card__meta">{duracao(s.duracao_padrao_min)}{s.descricao ? ` · ${s.descricao}` : ''}</div>
+            {!s.ativo && <span className="m1-selo m1-selo--fechado">Inativo</span>}
+            {desativando === s.id ? (
+              <div className="m1-alerta m1-alerta--erro" role="alertdialog" aria-label={`Desativar ${s.nome}`}>
+                <strong>Desativar {s.nome}?</strong>
+                <p>Ele sai do catálogo. Agendamentos já marcados continuam.</p>
+                <div className="m1-linha-acoes">
+                  <button type="button" className="m1-btn m1-btn--perigo m1-btn--pequeno"
+                    onClick={() => alterarAtivo(s, false)}>Desativar serviço</button>
+                  <button type="button" className="m1-btn m1-btn--secundario m1-btn--pequeno"
+                    onClick={() => setDesativando(null)}>Manter ativo</button>
+                </div>
+              </div>
+            ) : (
+              <div className="m1-linha-acoes">
+                <button type="button" className="m1-btn m1-btn--secundario m1-btn--pequeno" onClick={() => setEditando(s)}>Editar</button>
+                {s.ativo
+                  ? <button type="button" className="m1-btn m1-btn--perigo m1-btn--pequeno"
+                    onClick={() => setDesativando(s.id)}>Desativar serviço</button>
+                  : <button type="button" className="m1-btn m1-btn--secundario m1-btn--pequeno"
+                    onClick={() => alterarAtivo(s, true)}>Reativar</button>}
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -103,7 +127,7 @@ function Formulario({ servico, aoSalvar, aoCancelar }) {
   }
 
   return (
-    <form className="cartao" onSubmit={enviar} noValidate aria-label={servico ? 'Editar serviço' : 'Novo serviço'}>
+    <form className="m1-card m1-pilha" onSubmit={enviar} noValidate aria-label={servico ? 'Editar serviço' : 'Novo serviço'}>
       <h2>{servico ? 'Editar serviço' : 'Novo serviço'}</h2>
       <Campo rotulo="Nome" nome="nome" erro={erro} type="text" value={dados.nome} onChange={mudar('nome')} />
       <Campo rotulo="Descrição" nome="descricao" erro={erro} type="text" value={dados.descricao}
@@ -112,11 +136,11 @@ function Formulario({ servico, aoSalvar, aoCancelar }) {
         onChange={mudar('preco')} />
       <Campo rotulo="Duração padrão (min)" nome="duracao_padrao_min" erro={erro} type="text" inputMode="numeric"
         value={dados.duracao_padrao_min} onChange={mudar('duracao_padrao_min')} />
-      <p className="dica">Mudar a duração padrão não altera agendamentos já feitos.</p>
+      <p className="m1-ajuda">Mudar a duração padrão não altera agendamentos já feitos.</p>
       <ErroApi erro={erro} rotulos={ROTULOS} />
-      <div className="linha">
-        <button className="mini ativo" disabled={enviando}>Salvar</button>
-        <button type="button" className="mini" onClick={aoCancelar}>Cancelar</button>
+      <div className="m1-linha-acoes">
+        <button className="m1-btn m1-btn--primario" disabled={enviando}>Salvar serviço</button>
+        <button type="button" className="m1-btn m1-btn--secundario" onClick={aoCancelar}>Cancelar</button>
       </div>
     </form>
   )

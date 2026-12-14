@@ -10,7 +10,7 @@ export const casaDoPapel = (papel) => (papel === 'barbeiro' ? '/barbeiro' : '/cl
 export default function RequireAuth({ papel }) {
   const { estado, usuario } = useAuth()
   const local = useLocation()
-  if (estado === 'carregando') return <p className="dica">Carregando…</p>
+  if (estado === 'carregando') return <p className="m1-estado">Carregando…</p>
   if (estado === 'anonimo') {
     return <Navigate to="/login" replace state={{ de: local.pathname + local.search }} />
   }

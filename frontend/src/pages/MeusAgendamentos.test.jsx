@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, expect, test, vi } from 'vitest'
 import MeusAgendamentos from './MeusAgendamentos'
@@ -35,13 +35,13 @@ test('CA11: cancelar pede confirmação e mostra o status cancelado', async () =
   api.listarMeusAgendamentos.mockResolvedValue([AG])
   api.cancelarAgendamento.mockResolvedValue({ ...AG, status: 'cancelado' })
   abrir()
-  fireEvent.click(await screen.findByText('Cancelar agendamento'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancelar agendamento' }))
   expect(api.cancelarAgendamento).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByText('Sim, cancelar'))
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar agendamento' }))
   expect(await screen.findByText(/horário foi liberado/)).toBeTruthy()
   expect(api.cancelarAgendamento).toHaveBeenCalledWith(7)
   expect(screen.getByText('Cancelado')).toBeTruthy()
-  expect(screen.queryByText('Cancelar agendamento')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Cancelar agendamento' })).toBeNull()
 })
 
 test('CA21: 409 de prazo mostra a mensagem do back-end e mantém o agendamento', async () => {
@@ -50,8 +50,8 @@ test('CA21: 409 de prazo mostra a mensagem do back-end e mantém o agendamento',
     new api.ApiError(409, { motivo: 'prazo_cancelamento_vencido', detail: 'O prazo para cancelar pelo site acabou. Fale com a barbearia.' }),
   )
   abrir()
-  fireEvent.click(await screen.findByText('Cancelar agendamento'))
-  fireEvent.click(screen.getByText('Sim, cancelar'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancelar agendamento' }))
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar agendamento' }))
   expect(await screen.findByText(/prazo para cancelar pelo site acabou/)).toBeTruthy()
   expect(screen.getByText('Confirmado')).toBeTruthy()
 })

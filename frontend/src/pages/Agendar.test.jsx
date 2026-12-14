@@ -55,7 +55,7 @@ test('E1: 400 aponta o que falta (horário não escolhido)', async () => {
   await screen.findByText('14:00')
   fireEvent.click(screen.getByText('Confirmar agendamento'))
   expect(await screen.findAllByText(/Este campo é obrigatório/)).not.toHaveLength(0)
-  expect(screen.getByRole('radiogroup', { name: 'Horários livres' }).className).toContain('campo-erro')
+  expect(screen.getByRole('radiogroup', { name: 'Horários livres' }).getAttribute('aria-invalid')).toBe('true')
 })
 
 test('E1: perfil sem telefone mostra o aviso apontado pelo back-end', async () => {
@@ -74,6 +74,6 @@ test('E2: 409 mostra o motivo e recarrega os horários', async () => {
   await screen.findByText('14:00')
   expect(api.buscarDisponibilidade).toHaveBeenCalledTimes(1)
   fireEvent.click(screen.getByText('Confirmar agendamento'))
-  expect(await screen.findByText(/acabou de ser ocupado/)).toBeTruthy()
+  expect(await screen.findByText(/acabou de ser reservado/)).toBeTruthy()
   await waitFor(() => expect(api.buscarDisponibilidade).toHaveBeenCalledTimes(2))
 })

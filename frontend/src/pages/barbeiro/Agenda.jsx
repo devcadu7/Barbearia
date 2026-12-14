@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from '../../api'
 import ErroApi from '../../barbeiro/ErroApi'
+import Selo from '../../components/Selo'
+import Vazio from '../../components/Vazio'
 import {
-  DIAS_SEMANA, STATUS, dataDe, deISO, duracao, horaDe, hojeISO, nomeDoDia, nomeDoMes,
+  DIAS_SEMANA, dataDe, deISO, duracao, horaDe, hojeISO, nomeDoDia, nomeDoMes,
   primeiroDoMes, segundaDe, somarDias, somarMeses,
 } from '../../format'
 
@@ -50,28 +52,26 @@ export default function Agenda() {
   return (
     <section>
       <h1>Agenda</h1>
-      <div className="barra-agenda">
-        <div role="group" aria-label="Visão">
+      <div className="m1-barra">
+        <div className="m1-segmento" role="group" aria-label="Visão">
           {[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([m, nome]) => (
-            <button key={m} type="button" className={`mini ${modo === m ? 'ativo' : ''}`}
-              aria-pressed={modo === m} onClick={() => setModo(m)}>{nome}</button>
+            <button key={m} type="button" aria-pressed={modo === m} onClick={() => setModo(m)}>{nome}</button>
           ))}
         </div>
-        <div className="navegar">
-          <button type="button" className="mini" aria-label="Anterior"
-            onClick={() => setData(passo(modo, data, -1))}>‹</button>
-          <button type="button" className="mini" onClick={() => setData(hojeISO())}>Hoje</button>
-          <button type="button" className="mini" aria-label="Próximo"
-            onClick={() => setData(passo(modo, data, 1))}>›</button>
+        <div className="m1-segmento" role="group" aria-label="Navegar">
+          <button type="button" aria-label="Anterior" onClick={() => setData(passo(modo, data, -1))}>‹</button>
+          <button type="button" onClick={() => setData(hojeISO())}>Hoje</button>
+          <button type="button" aria-label="Próximo" onClick={() => setData(passo(modo, data, 1))}>›</button>
         </div>
       </div>
       <h2 aria-live="polite">{titulo(modo, data)}</h2>
 
       <ErroApi erro={erro} />
-      {!erro && lista === null && <p className="dica">Carregando…</p>}
+      {!erro && lista === null && <p className="m1-estado">Carregando…</p>}
       {lista && modo === 'mes' && <Mes data={data} lista={lista} aoEscolher={irParaDia} />}
       {lista && modo !== 'mes' && (
-        <Dias modo={modo} data={data} lista={lista} aoMudar={carregar} />
+        <Dias modo={modo} data={data} lista={lista} aoMudar={carregar}
+          aoVerSemana={() => setModo('semana')} />
       )}
     </section>
   )
@@ -79,18 +79,26 @@ export default function Agenda() {
 
 const diaDe = (iso) => iso.slice(0, 10)
 
-function Dias({ modo, data, lista, aoMudar }) {
+function Dias({ modo, data, lista, aoMudar, aoVerSemana }) {
   const inicio = modo === 'dia' ? data : segundaDe(data)
   const dias = Array.from({ length: modo === 'dia' ? 1 : 7 }, (_, i) => somarDias(inicio, i))
-  if (!lista.length) return <p className="dica">Nenhum agendamento neste período.</p>
+  if (!lista.length) {
+    return (
+      <Vazio acao={modo === 'dia'
+        ? <button type="button" className="m1-btn m1-btn--secundario" onClick={aoVerSemana}>Ver semana</button>
+        : null}>
+        Nenhum agendamento {modo === 'dia' ? `em ${dataDe(data)}` : 'nesta semana'}.
+      </Vazio>
+    )
+  }
   return dias.map((d) => {
     const doDia = lista.filter((a) => diaDe(a.inicio) === d)
     if (modo === 'semana' && !doDia.length) return null
     return (
       <div key={d}>
-        {modo === 'semana' && <h3>{nomeDoDia(d)}, {dataDe(d)}</h3>}
-        {!doDia.length && <p className="dica">Nenhum agendamento neste dia.</p>}
-        <ul className="lista">
+        {modo === 'semana' && <h2>{nomeDoDia(d)}, {dataDe(d)}</h2>}
+        {!doDia.length && <Vazio>Nenhum agendamento em {dataDe(d)}.</Vazio>}
+        <ul className="m1-lista">
           {doDia.map((a) => <Item key={a.id} a={a} aoMudar={aoMudar} />)}
         </ul>
       </div>
@@ -108,14 +116,14 @@ function Mes({ data, lista, aoEscolher }) {
     if (a.status === 'confirmado') contagem[diaDe(a.inicio)] = (contagem[diaDe(a.inicio)] ?? 0) + 1
   })
   return (
-    <div className="mes">
-      {DIAS_SEMANA.map((n) => <strong key={n} className="mes-cab">{n.slice(0, 3)}</strong>)}
+    <div className="m1-mes">
+      {DIAS_SEMANA.map((n) => <strong key={n} className="m1-mes__cab">{n.slice(0, 3)}</strong>)}
       {Array.from({ length: vazios }, (_, i) => <span key={`v${i}`} />)}
       {Array.from({ length: dias }, (_, i) => {
         const iso = somarDias(primeiro, i)
         const n = contagem[iso] ?? 0
         return (
-          <button key={iso} type="button" className={`mes-dia ${n ? 'com' : ''}`}
+          <button key={iso} type="button" className={`m1-mes__dia ${n ? 'm1-mes__dia--com' : ''}`}
             aria-label={`${dataDe(iso)}: ${n} agendamento(s) confirmado(s)`}
             onClick={() => aoEscolher(iso)}>
             <span>{i + 1}</span>
@@ -149,46 +157,49 @@ function Item({ a, aoMudar }) {
     }
   }
 
+  const dados = `${a.cliente.nome} · ${a.cliente.telefone}`
   return (
-    <li className={`cartao agendamento ${a.status}`}>
-      <div className="agendamento-topo">
-        <strong>{horaDe(a.inicio)}–{horaDe(a.fim)}</strong>
-        <span className={`selo ${a.status}`}>{STATUS[a.status] ?? a.status}</span>
+    <li className={`m1-card m1-item m1-item--${a.status}`}>
+      <span className="m1-item__hora">{horaDe(a.inicio)}–{horaDe(a.fim)}</span>
+      <div>
+        <div className="m1-card__nome">{a.servicos.map((s) => s.nome).join(' + ')} · {duracao(a.duracao_min)}</div>
+        <div className="m1-card__meta">{dados}</div>
       </div>
-      <div>{a.cliente.nome} · {a.cliente.telefone}</div>
-      <div className="dica">
-        {a.servicos.map((s) => s.nome).join(' + ')} · {duracao(a.duracao_min)}
-      </div>
+      <Selo status={a.status} />
 
       {confirmado && (
-        <div className="acoes">
+        <div className="m1-item__acoes">
           <form onSubmit={(e) => { e.preventDefault(); enviar({ duracao_min: Number(minutos) }) }}>
-            <label>
-              <span className="dica">Duração (min)</span>
-              <input type="number" min="1" value={minutos} aria-label={`Duração em minutos de ${a.cliente.nome}`}
+            <div className="m1-campo">
+              <label htmlFor={`dur-${a.id}`}>Duração (min)</label>
+              <input id={`dur-${a.id}`} className="m1-input" type="number" min="1" value={minutos}
+                aria-label={`Duração em minutos de ${a.cliente.nome}`}
                 onChange={(e) => setMinutos(e.target.value)} />
-            </label>
-            <button className="mini" disabled={ocupado}>Ajustar duração</button>
+            </div>
+            <button className="m1-btn m1-btn--secundario m1-btn--pequeno" disabled={ocupado}>Ajustar duração</button>
           </form>
-          <div className="linha">
-            <button type="button" className="mini" disabled={ocupado}
-              onClick={() => enviar({ status: 'concluido' })}>Concluído</button>
-            <button type="button" className="mini" disabled={ocupado}
-              onClick={() => enviar({ status: 'nao_compareceu' })}>Não compareceu</button>
+          <div className="m1-linha-acoes">
+            <button type="button" className="m1-btn m1-btn--primario m1-btn--pequeno" disabled={ocupado}
+              onClick={() => enviar({ status: 'concluido' })}>Marcar como concluído</button>
+            <button type="button" className="m1-btn m1-btn--secundario m1-btn--pequeno" disabled={ocupado}
+              onClick={() => enviar({ status: 'nao_compareceu' })}>Marcar não compareceu</button>
             {!confirmando
-              ? <button type="button" className="mini perigo" disabled={ocupado}
+              ? <button type="button" className="m1-btn m1-btn--perigo m1-btn--pequeno" disabled={ocupado}
                 onClick={() => setConfirmando(true)}>Cancelar agendamento</button>
               : (
                 <>
-                  <button type="button" className="mini perigo" disabled={ocupado}
+                  <button type="button" className="m1-btn m1-btn--perigo m1-btn--pequeno" disabled={ocupado}
                     onClick={() => enviar({ status: 'cancelado' })}>Confirmar cancelamento</button>
-                  <button type="button" className="mini" onClick={() => setConfirmando(false)}>Voltar</button>
+                  <button type="button" className="m1-btn m1-btn--secundario m1-btn--pequeno"
+                    onClick={() => setConfirmando(false)}>Manter agendamento</button>
                 </>
               )}
           </div>
         </div>
       )}
-      <ErroApi erro={erro} rotulos={{ duracao_min: 'Duração', status: 'Status' }} />
+      <div className="m1-item__erro">
+        <ErroApi erro={erro} rotulos={{ duracao_min: 'Duração', status: 'Status' }} />
+      </div>
     </li>
   )
 }

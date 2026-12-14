@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
 import { casaDoPapel } from '../auth/RequireAuth'
 import ErroApi from '../barbeiro/ErroApi'
+import Alerta from '../components/Alerta'
 
 // Login único: barbeiro e cliente entram por aqui. O papel vem do back-end e decide o destino.
 export default function Login() {
@@ -35,21 +36,23 @@ export default function Login() {
   }
 
   return (
-    <form className="cartao login" onSubmit={enviar} noValidate>
+    <form className="m1-card m1-login" onSubmit={enviar} noValidate>
       <h1>Entrar</h1>
-      {expirou && <div className="alerta" role="status">Sua sessão expirou. Entre de novo.</div>}
-      <label className="campo">
-        Usuário
-        <input type="text" name="username" autoComplete="username" value={usuario}
-          onChange={(e) => setUsuario(e.target.value)} />
-      </label>
-      <label className="campo">
-        Senha
-        <input type="password" name="password" autoComplete="current-password" value={senha}
-          onChange={(e) => setSenha(e.target.value)} />
-      </label>
+      {expirou && <Alerta tipo="info" titulo="Sua sessão expirou." ><p>Entre de novo.</p></Alerta>}
+      <div className="m1-campo">
+        <label htmlFor="login-usuario">Usuário</label>
+        <input id="login-usuario" className="m1-input" type="text" name="username" autoComplete="username"
+          value={usuario} onChange={(e) => setUsuario(e.target.value)} />
+      </div>
+      <div className="m1-campo">
+        <label htmlFor="login-senha">Senha</label>
+        <input id="login-senha" className="m1-input" type="password" name="password" autoComplete="current-password"
+          value={senha} onChange={(e) => setSenha(e.target.value)} />
+      </div>
       <ErroApi erro={erro} />
-      <button className="botao" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
+      <button className="m1-btn m1-btn--primario m1-btn--largo" disabled={enviando}>
+        {enviando ? 'Entrando…' : 'Entrar'}
+      </button>
     </form>
   )
 }

@@ -22,11 +22,11 @@ export default function Funcionamento() {
   return (
     <section>
       <h1>Horário de funcionamento</h1>
-      <p className="dica">Dia sem horário fica fechado: o cliente não vê horários nele.</p>
+      <p className="m1-subtitulo">Dia sem horário fica fechado: o cliente não vê horários nele.</p>
       <ErroApi erro={erro} />
-      {linhas === null && !erro && <p className="dica">Carregando…</p>}
+      {linhas === null && !erro && <p className="m1-estado">Carregando…</p>}
       {linhas && (
-        <ul className="lista">
+        <ul className="m1-lista">
           {DIAS_SEMANA.map((nome, dia) => (
             <Dia key={dia} nome={nome} dia={dia}
               atual={linhas.find((l) => l.dia_semana === dia)} aoMudar={carregar} />
@@ -64,24 +64,29 @@ function Dia({ nome, dia, atual, aoMudar }) {
     )
   }
 
+  const id = `func-${dia}`
   return (
-    <li className="cartao">
+    <li className="m1-card">
       <form onSubmit={salvar} aria-label={nome}>
-        <div className="agendamento-topo">
-          <strong>{nome}</strong>
-          <span className={`selo ${atual ? 'confirmado' : 'cancelado'}`}>{atual ? 'Aberto' : 'Fechado'}</span>
+        <div className="m1-card__linha">
+          <strong className="m1-card__nome">{nome}</strong>
+          <span className={`m1-selo ${atual ? 'm1-selo--aberto' : 'm1-selo--fechado'}`}>{atual ? 'Aberto' : 'Fechado'}</span>
         </div>
-        <div className="linha">
-          <label><span className="dica">Abre</span>
-            <input type="time" value={abre} aria-label={`${nome}: abre`} onChange={(e) => setAbre(e.target.value)} />
-          </label>
-          <label><span className="dica">Fecha</span>
-            <input type="time" value={fecha} aria-label={`${nome}: fecha`} onChange={(e) => setFecha(e.target.value)} />
-          </label>
-          <button className="mini ativo" disabled={ocupado}>{atual ? 'Salvar' : 'Abrir dia'}</button>
+        <div className="m1-linha-acoes">
+          <div className="m1-campo">
+            <label htmlFor={`${id}-abre`}>Abre</label>
+            <input id={`${id}-abre`} className="m1-input" type="time" value={abre}
+              aria-label={`${nome}: abre`} onChange={(e) => setAbre(e.target.value)} />
+          </div>
+          <div className="m1-campo">
+            <label htmlFor={`${id}-fecha`}>Fecha</label>
+            <input id={`${id}-fecha`} className="m1-input" type="time" value={fecha}
+              aria-label={`${nome}: fecha`} onChange={(e) => setFecha(e.target.value)} />
+          </div>
+          <button className="m1-btn m1-btn--primario" disabled={ocupado}>{atual ? 'Salvar horário' : 'Abrir o dia'}</button>
           {atual && (
-            <button type="button" className="mini perigo" disabled={ocupado}
-              onClick={() => executar(() => api.removerFuncionamento(atual.id))}>Fechar dia</button>
+            <button type="button" className="m1-btn m1-btn--perigo" disabled={ocupado}
+              onClick={() => executar(() => api.removerFuncionamento(atual.id))}>Fechar o dia</button>
           )}
         </div>
         <ErroApi erro={erro} rotulos={{ abre: 'Abre', fecha: 'Fecha', dia_semana: 'Dia' }} />

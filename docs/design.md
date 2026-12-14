@@ -72,11 +72,11 @@ Grade de 4px (`esp-1` a `esp-7`). Coluna de conteúdo de 720px (`largura-conteud
 
 ## Componentes
 
-Cabeçalho, Botão, Segmento, Card, Campo, Selo, Alerta e Estado vazio, com previews na aba Components. As classes estão em `components/bundle.css` (prefixo `m1-`). Telas aplicadas: TelaCatalogo e TelaAgenda (antes e depois).
+Cabeçalho, Botão, Segmento, Card, Campo, Selo, Alerta e Estado vazio, com previews na aba Components. As classes estão em `frontend/src/styles/componentes.css` (prefixo `m1-`). Referência visual: `docs/design/depois-catalogo.png` e `docs/design/depois-agenda.png`. Status: mapa único em `frontend/src/status.js`; mensagens de erro em `frontend/src/mensagens.js`.
 
 ## Microcopy
 
-Tom: direto e cordial, segunda pessoa ("você"), frases curtas. Erro diz o que aconteceu e o que fazer; não pede desculpas. Os textos de regra (2h para cancelar, 409 em conflito) seguem os padrões sugeridos no planejamento e **dependem da validação com o barbeiro**.
+Tom: direto e cordial, segunda pessoa ("você"), frases curtas. Erro diz o que aconteceu e o que fazer; não pede desculpas. Os textos de regra (prazo de cancelamento, 409 em conflito; o prazo é dúvida em aberto, TODO(duvida-4)) seguem os padrões sugeridos no planejamento e **dependem da validação com o barbeiro**.
 
 ### Botões
 
@@ -84,7 +84,7 @@ Tom: direto e cordial, segunda pessoa ("você"), frases curtas. Erro diz o que a
 |---|---|
 | Catálogo | Escolher horário |
 | Escolha de horário | Confirmar agendamento |
-| Meu agendamento | Consultar agendamento |
+| Meus agendamentos | (sem botão de consulta: o cliente vê os agendamentos ao entrar) |
 | Cancelar (cliente) | Cancelar agendamento / Manter agendamento |
 | Serviços | Novo serviço, Salvar serviço, Desativar serviço |
 | Funcionamento | Salvar horário, Fechar o dia, Abrir o dia |
@@ -103,7 +103,7 @@ Alternativa considerada para "Escolher horário": "Agendar" (atual). Recomendo t
 | Dia bloqueado | 400 | Esse período está bloqueado pela barbearia. | Escolha outro dia ou horário. |
 | Bloqueio com agendamentos | 409 | Há {n} agendamentos confirmados nesse período. | Cancele-os na agenda e bloqueie de novo. (Liste cada um: "10:00 Corte, Diego".) |
 | Cancelamento fora do prazo | 400 | O cancelamento online fecha {prazo} antes do horário. | Fale com a barbearia para cancelar. |
-| Código não encontrado | 404 | Nenhum agendamento com esse código. | Confira as letras e números do comprovante. |
+| Agendamento não encontrado | 404 | Agendamento não encontrado. | Recarregue a página. |
 | Fechamento antes da abertura | 400 | (no campo) O fechamento precisa ser depois da abertura ({abre}). | |
 | Sem conexão / 500 | — | Não foi possível falar com a barbearia agora. | Verifique a internet e tente de novo. |
 
@@ -123,7 +123,7 @@ Nota técnica: o front deve montar a mensagem a partir de um código de erro do 
 
 - Cancelar: título "Cancelar o agendamento de {dia}, às {hora}?", texto "O horário volta a ficar livre para outros clientes.", botões "Cancelar agendamento" / "Manter agendamento".
 - Desativar serviço: "Desativar {serviço}?" / "Ele sai do catálogo. Agendamentos já marcados continuam." / "Desativar serviço" / "Manter ativo".
-- Sucesso ao agendar: "Agendamento confirmado." + "Guarde o código {codigo} para consultar ou cancelar."
+- Sucesso ao agendar: "Agendamento confirmado." + "Você acompanha e cancela em Meus agendamentos." O sistema consulta por login; **não há código de comprovante** (decisão do projeto: o sistema vale sobre o protótipo do manual).
 
 ### Status
 
