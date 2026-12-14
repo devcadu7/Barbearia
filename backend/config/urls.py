@@ -15,8 +15,28 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
+
+from agenda.autenticacao import CsrfView, LoginView, LogoutView, MeView
+from agenda.views import AgendaView, BloqueioViewSet, DisponibilidadeView, FuncionamentoViewSet
+from agendamentos.views import AgendamentoBarbeiroView, AgendamentoCriarView
+from catalogo.views import ServicoViewSet
+
+router = SimpleRouter()
+router.register('servicos', ServicoViewSet, basename='servico')
+router.register('funcionamento', FuncionamentoViewSet, basename='funcionamento')
+router.register('bloqueios', BloqueioViewSet, basename='bloqueio')
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/', include(router.urls)),
+    path('api/auth/csrf/', CsrfView.as_view()),
+    path('api/auth/login/', LoginView.as_view()),
+    path('api/auth/logout/', LogoutView.as_view()),
+    path('api/auth/me/', MeView.as_view()),
+    path('api/disponibilidade/', DisponibilidadeView.as_view()),
+    path('api/agenda/', AgendaView.as_view()),
+    path('api/agendamentos/', AgendamentoCriarView.as_view()),
+    path('api/agendamentos/<int:pk>/', AgendamentoBarbeiroView.as_view()),
 ]

@@ -4,14 +4,16 @@ Grade de 15 min (dúvida 9, suposição validada pelo estagiário). Intervalo
 ocupado é [inicio, fim): quem termina às 15h libera as 15h.
 """
 
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from unittest import TestCase
 
-from agenda.disponibilidade import horarios_livres
+from agenda.disponibilidade import horarios_livres, verificar
 
 SEGUNDA = date(2026, 12, 14)
 DOMINGO = date(2026, 12, 13)
 PASSO = 15
+# Relógio bem no passado: os testes de grade não são afetados pelo filtro de passado.
+ANTES = datetime(2000, 1, 1)
 
 
 def h(hora, minuto=0, dia=SEGUNDA):
@@ -31,6 +33,7 @@ class HorariosLivresTest(TestCase):
             agendamentos=agendamentos,
             duracao_min=duracao,
             passo_min=PASSO,
+            agora=ANTES,
         )
 
     def test_ca02_agendamento_ocupa_14h_as_15h_para_servico_de_40min(self):
@@ -107,6 +110,7 @@ class HorariosLivresTest(TestCase):
             agendamentos=[],
             duracao_min=30,
             passo_min=30,
+            agora=ANTES,
         )
         self.assertEqual(horas(livres), [(9, 0), (9, 30), (10, 0), (10, 30)])
 
@@ -116,3 +120,57 @@ class HorariosLivresTest(TestCase):
         self.consultar(agendamentos=ags, bloqueios=bls)
         self.assertEqual(ags, [(h(14), h(15))])
         self.assertEqual(bls, [(h(12), h(13))])
+
+
+class PassadoTest(TestCase):
+    """Início no passado não é oferecido (horarios_livres) nem aceito (verificar)."""
+
+    FUNC = (time(9), time(18))
+
+    def livres(self, agora):
+        return horarios_livres(
+            dia=SEGUNDA, funcionamento=self.FUNC, bloqueios=[], agendamentos=[],
+            duracao_min=30, passo_min=PASSO, agora=agora,
+        )
+
+    def checar(self, inicio, agora):
+        return verificar(
+            inicio=inicio, fim=inicio + timedelta(minutes=30), funcionamento=self.FUNC,
+            bloqueios=[], agendamentos=[], passo_min=PASSO, agora=agora,
+        )
+
+    def test_ca24_horarios_livres_omite_inicios_ate_agora_inclusive(self):
+        livres = horas(self.livres(h(14, 0)))
+        self.assertNotIn((9, 0), livres)
+        self.assertNotIn((14, 0), livres)
+        self.assertEqual(livres[0], (14, 15))
+
+    def test_horarios_livres_dia_inteiro_passado_fica_vazio(self):
+        self.assertEqual(self.livres(h(9, 0, dia=date(2026, 12, 15))), [])
+
+    def test_verificar_recusa_inicio_antes_de_agora(self):
+        self.assertEqual(self.checar(h(13, 45), h(14, 0)), "no_passado")
+
+    def test_verificar_recusa_inicio_igual_a_agora(self):
+        self.assertEqual(self.checar(h(14, 0), h(14, 0)), "no_passado")
+
+    def test_verificar_aceita_inicio_depois_de_agora(self):
+        self.assertIsNone(self.checar(h(14, 15), h(14, 0)))
+
+    def test_verificar_ignorar_passado_valida_agendamento_ja_iniciado(self):
+        # Ajuste de duração de um atendimento em andamento: o início já passou.
+        resultado = verificar(
+            inicio=h(14, 0), fim=h(14, 30), funcionamento=self.FUNC, bloqueios=[],
+            agendamentos=[], passo_min=PASSO, agora=h(14, 10), ignorar_passado=True,
+        )
+        self.assertIsNone(resultado)
+
+    def test_verificar_ignorar_passado_ainda_recusa_fora_do_horario(self):
+        resultado = verificar(
+            inicio=h(17, 45), fim=h(18, 15), funcionamento=self.FUNC, bloqueios=[],
+            agendamentos=[], passo_min=PASSO, agora=h(17, 50), ignorar_passado=True,
+        )
+        self.assertEqual(resultado, "fora_do_horario")
+
+    def test_verificar_no_passado_vem_antes_de_fora_do_horario(self):
+        self.assertEqual(self.checar(h(8, 0), h(10, 0)), "no_passado")
