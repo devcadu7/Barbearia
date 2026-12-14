@@ -13,6 +13,7 @@ Leia antes de qualquer tarefa e siga estes documentos. Em caso de conflito, eles
 - Banco: SQLite com `"OPTIONS": {"transaction_mode": "IMMEDIATE", "timeout": 20}` (Django 5.1+)
 
 ## Regras de trabalho
+- Todo front-end segue docs/design.md
 - Toda regra de negócio fica no back-end. O React só exibe e envia dados.
 - Toda gravação ou alteração de Agendamento passa por `backend/agendamentos/services.py`, dentro de `transaction.atomic()`. Nunca grave Agendamento direto pela view, pelo serializer ou pelo admin.
 - `select_for_update()` não funciona no SQLite: não use como proteção.

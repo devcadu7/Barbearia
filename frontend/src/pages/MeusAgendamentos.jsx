@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError, cancelarAgendamento, listarMeusAgendamentos } from '../api'
-import { dataDe, duracao, horaDe, preco, STATUS } from '../format'
+import Alerta from '../components/Alerta'
+import Selo from '../components/Selo'
+import Vazio from '../components/Vazio'
+import { dataDe, duracao, horaDe, preco } from '../format'
+import { MSG_NAO_ENCONTRADO, MSG_REDE, mensagemDoMotivo } from '../mensagens'
 
 // Área do cliente: UC05 (consultar) e UC06 (cancelar), só dos agendamentos do cliente logado.
 // TODO(duvida-4): quem decide se ainda dá para cancelar é o back-end; a tela só mostra a resposta.
 
 export default function MeusAgendamentos() {
   const [lista, setLista] = useState(null)
-  const [erro, setErro] = useState('')
+  const [erro, setErro] = useState(null) // { titulo, instrucao }
   const [aviso, setAviso] = useState('')
   const [confirmando, setConfirmando] = useState(null) // id
   const [cancelando, setCancelando] = useState(false)
@@ -18,9 +22,7 @@ export default function MeusAgendamentos() {
       setLista(await listarMeusAgendamentos())
     } catch (e) {
       // 401 já leva ao login (AuthContext); aqui só falha de rede ou do servidor.
-      if (!(e instanceof ApiError && e.status === 401)) {
-        setErro('Não foi possível carregar seus agendamentos. Tente novamente em instantes.')
-      }
+      if (!(e instanceof ApiError && e.status === 401)) setErro(MSG_REDE)
     }
   }, [])
 
@@ -28,7 +30,7 @@ export default function MeusAgendamentos() {
 
   const cancelar = async (id) => {
     setCancelando(true)
-    setErro('')
+    setErro(null)
     setAviso('')
     try {
       const atualizado = await cancelarAgendamento(id)
@@ -36,12 +38,16 @@ export default function MeusAgendamentos() {
       setAviso('Agendamento cancelado. O horário foi liberado.')
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
-        setErro(e.corpo.detail ?? 'Não foi possível cancelar este agendamento.')
+        // TODO(duvida-4): o prazo vem do back-end (detail); a tela não fixa número.
+        const m = mensagemDoMotivo(e.corpo.motivo)
+        setErro(e.corpo.detail
+          ? { titulo: e.corpo.detail }
+          : m ?? { titulo: 'Não foi possível cancelar este agendamento.' })
       } else if (e instanceof ApiError && e.status === 404) {
-        setErro('Agendamento não encontrado.')
+        setErro(MSG_NAO_ENCONTRADO)
         carregar()
       } else {
-        setErro('Não foi possível falar com o servidor. Tente novamente em instantes.')
+        setErro(MSG_REDE)
       }
     } finally {
       setCancelando(false)
@@ -52,44 +58,56 @@ export default function MeusAgendamentos() {
   return (
     <section>
       <h1>Meus agendamentos</h1>
-      {erro && <p className="alerta erro" role="alert">{erro}</p>}
-      {aviso && <p className="alerta" role="status">{aviso}</p>}
-      {lista === null && !erro && <p>Carregando…</p>}
+      {erro && <Alerta titulo={erro.titulo}>{erro.instrucao && <p>{erro.instrucao}</p>}</Alerta>}
+      {aviso && <Alerta tipo="ok" titulo={aviso} />}
+      {lista === null && !erro && <p className="m1-estado">Carregando…</p>}
       {lista?.length === 0 && (
-        <p>Você ainda não tem agendamentos. <Link to="/">Ver serviços</Link></p>
+        <Vazio acao={<Link className="m1-btn m1-btn--secundario" to="/">Ver serviços</Link>}>
+          Você ainda não tem agendamentos.
+        </Vazio>
       )}
 
-      {lista?.map((ag) => {
-        const total = ag.servicos.reduce((s, x) => s + Number(x.preco), 0)
-        return (
-          <article key={ag.id} className="cartao detalhes" aria-label={`Agendamento de ${dataDe(ag.inicio)}`}>
-            <p><span>Status</span><strong>{STATUS[ag.status] ?? ag.status}</strong></p>
-            <p><span>Data</span><strong>{dataDe(ag.inicio)}</strong></p>
-            <p><span>Horário</span><strong>{horaDe(ag.inicio)} às {horaDe(ag.fim)}</strong></p>
-            <p><span>Duração</span><strong>{duracao(ag.duracao_min)}</strong></p>
-            <p><span>Serviços</span><strong>{ag.servicos.map((s) => s.nome).join(', ')}</strong></p>
-            <p><span>Total</span><strong>{preco(total)}</strong></p>
+      <div className="m1-pilha">
+        {lista?.map((ag) => {
+          const total = ag.servicos.reduce((s, x) => s + Number(x.preco), 0)
+          const linha = (rotulo, valor) => <div className="m1-card__linha"><dt>{rotulo}</dt><dd>{valor}</dd></div>
+          return (
+            <article key={ag.id} className="m1-card" aria-label={`Agendamento de ${dataDe(ag.inicio)}`}>
+              <dl className="m1-detalhes">
+                {linha('Status', <Selo status={ag.status} />)}
+                {linha('Data', dataDe(ag.inicio))}
+                {linha('Horário', `${horaDe(ag.inicio)} às ${horaDe(ag.fim)}`)}
+                {linha('Duração', duracao(ag.duracao_min))}
+                {linha('Serviços', ag.servicos.map((s) => s.nome).join(', '))}
+                {linha('Total', <span className="m1-preco">{preco(total)}</span>)}
+              </dl>
 
-            {ag.status === 'confirmado' && confirmando !== ag.id && (
-              <button className="botao secundario" onClick={() => setConfirmando(ag.id)}>
-                Cancelar agendamento
-              </button>
-            )}
-            {ag.status === 'confirmado' && confirmando === ag.id && (
-              <div className="alerta" role="alertdialog" aria-label="Confirmar cancelamento">
-                <p>Cancelar este agendamento? Essa ação não pode ser desfeita.</p>
-                <button className="botao" onClick={() => cancelar(ag.id)} disabled={cancelando}>
-                  {cancelando ? 'Cancelando…' : 'Sim, cancelar'}
-                </button>
-                <button className="botao secundario" onClick={() => setConfirmando(null)} disabled={cancelando}>
-                  Voltar
-                </button>
-              </div>
-            )}
-          </article>
-        )
-      })}
-      <p><Link to="/">Novo agendamento</Link></p>
+              {ag.status === 'confirmado' && confirmando !== ag.id && (
+                <div className="m1-linha-acoes">
+                  <button type="button" className="m1-btn m1-btn--perigo" onClick={() => setConfirmando(ag.id)}>
+                    Cancelar agendamento
+                  </button>
+                </div>
+              )}
+              {ag.status === 'confirmado' && confirmando === ag.id && (
+                <div className="m1-alerta m1-alerta--erro" role="alertdialog" aria-label="Confirmar cancelamento">
+                  <strong>Cancelar o agendamento de {dataDe(ag.inicio)}, às {horaDe(ag.inicio)}?</strong>
+                  <p>O horário volta a ficar livre para outros clientes.</p>
+                  <div className="m1-linha-acoes">
+                    <button type="button" className="m1-btn m1-btn--perigo" onClick={() => cancelar(ag.id)} disabled={cancelando}>
+                      {cancelando ? 'Cancelando…' : 'Cancelar agendamento'}
+                    </button>
+                    <button type="button" className="m1-btn m1-btn--secundario" onClick={() => setConfirmando(null)} disabled={cancelando}>
+                      Manter agendamento
+                    </button>
+                  </div>
+                </div>
+              )}
+            </article>
+          )
+        })}
+      </div>
+      <p><Link className="m1-link" to="/">Novo agendamento</Link></p>
     </section>
   )
 }

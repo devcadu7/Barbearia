@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import * as api from '../../api'
 import Campo from '../../barbeiro/Campo'
 import ErroApi from '../../barbeiro/ErroApi'
+import Vazio from '../../components/Vazio'
 import { dataDe, horaDe } from '../../format'
 
 const ROTULOS = { inicio: 'Início', fim: 'Fim', motivo: 'Motivo' }
@@ -55,35 +56,37 @@ export default function Bloqueios() {
   return (
     <section>
       <h1>Bloqueios</h1>
-      <form className="cartao" onSubmit={criar} noValidate aria-label="Novo bloqueio">
-        <h2>Bloquear período</h2>
+      <form className="m1-card m1-pilha" onSubmit={criar} noValidate aria-label="Novo bloqueio">
+        <h2>Novo bloqueio</h2>
         <Campo rotulo="Início" nome="inicio" erro={erro} type="datetime-local" value={dados.inicio}
           onChange={mudar('inicio')} />
         <Campo rotulo="Fim" nome="fim" erro={erro} type="datetime-local" value={dados.fim} onChange={mudar('fim')} />
         <Campo rotulo="Motivo (opcional)" nome="motivo" erro={erro} type="text" value={dados.motivo}
           onChange={mudar('motivo')} />
-        <p className="dica">
-          Se houver agendamento confirmado no período, o bloqueio é recusado. Cancele os agendamentos na
-          agenda e bloqueie de novo.
+        <p className="m1-ajuda">
+          Se houver agendamento confirmado no período, o bloqueio é recusado. Cancele-os na agenda e
+          bloqueie de novo.
         </p>
         <ErroApi erro={erro} rotulos={ROTULOS} />
-        <button className="mini ativo" disabled={enviando}>Bloquear</button>
+        <div className="m1-linha-acoes">
+          <button className="m1-btn m1-btn--primario" disabled={enviando}>Bloquear período</button>
+        </div>
       </form>
 
       <h2>Períodos bloqueados</h2>
       <ErroApi erro={erroLista} />
       <ErroApi erro={erroAcao} />
-      {lista === null && !erroLista && <p className="dica">Carregando…</p>}
-      {lista?.length === 0 && <p className="dica">Nenhum bloqueio cadastrado.</p>}
-      <ul className="lista">
+      {lista === null && !erroLista && <p className="m1-estado">Carregando…</p>}
+      {lista?.length === 0 && <Vazio>Nenhum período bloqueado.</Vazio>}
+      <ul className="m1-lista">
         {lista?.map((b) => (
-          <li key={b.id} className="cartao">
-            <div className="agendamento-topo">
-              <strong>{dataDe(b.inicio)} {horaDe(b.inicio)} → {dataDe(b.fim)} {horaDe(b.fim)}</strong>
-              <button type="button" className="mini perigo" onClick={() => remover(b.id)}
-                aria-label={`Remover bloqueio de ${dataDe(b.inicio)} ${horaDe(b.inicio)}`}>Remover</button>
+          <li key={b.id} className="m1-card">
+            <div className="m1-card__linha">
+              <strong className="m1-card__nome">{dataDe(b.inicio)} {horaDe(b.inicio)} → {dataDe(b.fim)} {horaDe(b.fim)}</strong>
+              <button type="button" className="m1-btn m1-btn--perigo m1-btn--pequeno" onClick={() => remover(b.id)}
+                aria-label={`Remover bloqueio de ${dataDe(b.inicio)} ${horaDe(b.inicio)}`}>Remover bloqueio</button>
             </div>
-            {b.motivo && <div className="dica">{b.motivo}</div>}
+            {b.motivo && <div className="m1-card__meta">{b.motivo}</div>}
           </li>
         ))}
       </ul>

@@ -18,18 +18,6 @@ export const dataDe = (iso) => {
   return `${d}/${m}/${a}`
 }
 
-export const MOTIVOS = {
-  ocupado: 'Esse horário acabou de ser ocupado por outra pessoa. Escolha outro.',
-  fora_do_horario:
-    'Esse horário está fora do funcionamento da barbearia ou em um período bloqueado.',
-  tempo_insuficiente:
-    'A duração dos serviços não cabe antes do próximo atendimento.',
-  no_passado: 'Esse horário já passou. Escolha um horário futuro.',
-  fora_da_grade: 'Esse horário não está na grade de horários da barbearia.',
-}
-export const motivoTexto = (m) =>
-  MOTIVOS[m] ?? 'Esse horário não está mais disponível. Escolha outro.'
-
 export const hojeISO = () => {
   const d = new Date()
   const z = (n) => String(n).padStart(2, '0')
@@ -63,10 +51,3 @@ export const DIAS_SEMANA = [
 export const nomeDoDia = (iso) => DIAS_SEMANA[(deISO(iso).getDay() + 6) % 7]
 export const nomeDoMes = (iso) =>
   deISO(iso).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
-
-export const STATUS = {
-  confirmado: 'Confirmado',
-  cancelado: 'Cancelado',
-  concluido: 'Concluído',
-  nao_compareceu: 'Não compareceu',
-}
